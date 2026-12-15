@@ -1,36 +1,9 @@
 import { useState } from "react";
-import artwork1 from "@/assets/artwork-1.jpg";
-import artwork2 from "@/assets/artwork-2.jpg";
-import artwork3 from "@/assets/artwork-3.jpg";
-import artwork4 from "@/assets/artwork-4.jpg";
-import artwork5 from "@/assets/artwork-5.jpg";
-import artwork6 from "@/assets/artwork-6.jpg";
-import artwork7 from "@/assets/artwork-7.jpg";
-import artwork8 from "@/assets/artwork-8.jpg";
+import { useArtworks } from "@/hooks/use-artworks";
+import { Artwork, formatPrice } from "@/lib/artworks";
+import { site } from "@/config/site";
 
 type Status = "all" | "available" | "sold";
-
-interface Artwork {
-  id: number;
-  title: string;
-  medium: string;
-  size: string;
-  price: string;
-  status: "available" | "sold";
-  image: string;
-  category: string;
-}
-
-const artworks: Artwork[] = [
-  { id: 1, title: "Golden Village", medium: "Oil on Canvas", size: '24" × 36"', price: "₹45,000", status: "available", image: artwork1, category: "Painting" },
-  { id: 2, title: "Lotus Serenity", medium: "Watercolor", size: '18" × 24"', price: "₹28,000", status: "sold", image: artwork2, category: "Watercolor" },
-  { id: 3, title: "Terracotta Dreams", medium: "Acrylic on Canvas", size: '30" × 30"', price: "₹55,000", status: "available", image: artwork3, category: "Abstract" },
-  { id: 4, title: "Royal Peacock", medium: "Pencil & Charcoal", size: '16" × 20"', price: "₹18,000", status: "sold", image: artwork4, category: "Drawing" },
-  { id: 5, title: "Classical Grace", medium: "Oil on Canvas", size: '24" × 36"', price: "₹65,000", status: "available", image: artwork5, category: "Portrait" },
-  { id: 6, title: "Desert Twilight", medium: "Watercolor", size: '20" × 28"', price: "₹32,000", status: "sold", image: artwork6, category: "Landscape" },
-  { id: 7, title: "Bazaar Life", medium: "Mixed Media", size: '36" × 36"', price: "₹72,000", status: "available", image: artwork7, category: "Painting" },
-  { id: 8, title: "Ancient Roots", medium: "Charcoal on Paper", size: '22" × 30"', price: "₹22,000", status: "available", image: artwork8, category: "Drawing" },
-];
 
 const filters: { label: string; value: Status }[] = [
   { label: "All Works", value: "all" },
@@ -42,6 +15,7 @@ const PortfolioGallery = () => {
   const [activeFilter, setActiveFilter] = useState<Status>("all");
   const [selectedArt, setSelectedArt] = useState<Artwork | null>(null);
 
+  const { data: artworks = [], isLoading } = useArtworks();
   const filtered = activeFilter === "all" ? artworks : artworks.filter((a) => a.status === activeFilter);
 
   return (
@@ -72,16 +46,23 @@ const PortfolioGallery = () => {
           ))}
         </div>
 
+        {isLoading && (
+          <p className="text-center font-body text-muted-foreground">Loading artworks…</p>
+        )}
+        {!isLoading && filtered.length === 0 && (
+          <p className="text-center font-body text-muted-foreground">New artworks coming soon.</p>
+        )}
+
         <div className="columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-5">
           {filtered.map((art, i) => (
             <div
               key={art.id}
-              className="masonry-item animate-fade-in group relative"
+              className="masonry-item cursor-pointer animate-fade-in group relative"
               style={{ animationDelay: `${i * 0.08}s` }}
               onClick={() => setSelectedArt(art)}
             >
               <img
-                src={art.image}
+                src={art.image_url}
                 alt={art.title}
                 className="w-full object-cover"
                 loading="lazy"
@@ -94,7 +75,7 @@ const PortfolioGallery = () => {
                         {art.title}
                       </h3>
                       <p className="font-body text-xs text-background/80">
-                        {art.medium}
+                        {art.medium} · {art.status === "sold" ? "Sold" : formatPrice(art.price)}
                       </p>
                     </div>
                     <span
@@ -120,7 +101,7 @@ const PortfolioGallery = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <img
-              src={selectedArt.image}
+              src={selectedArt.image_url}
               alt={selectedArt.title}
               className="w-full max-h-[50vh] object-cover"
             />
@@ -146,16 +127,19 @@ const PortfolioGallery = () => {
                 </div>
                 <div>
                   <p className="text-muted-foreground">Price</p>
-                  <p className="font-medium text-foreground">{selectedArt.price}</p>
+                  <p className="font-medium text-foreground">{formatPrice(selectedArt.price)}</p>
                 </div>
               </div>
               {selectedArt.status === "available" && (
                 <a
-                  href="#contact"
-                  onClick={() => setSelectedArt(null)}
+                  href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
+                    `Hello, I am interested in your artwork "${selectedArt.title}" (${formatPrice(selectedArt.price)}).`,
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="inline-block mt-2 px-6 py-2.5 rounded-full bg-primary text-primary-foreground font-body text-sm font-medium hover:opacity-90 transition-opacity"
                 >
-                  Inquire About This Piece
+                  Ask on WhatsApp
                 </a>
               )}
             </div>

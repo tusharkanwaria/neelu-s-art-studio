@@ -17,7 +17,7 @@ const AboutSection = () => {
               />
             </div>
             <div className="absolute -bottom-6 -right-6 bg-primary text-primary-foreground rounded-xl p-6 shadow-lg hidden md:block">
-              <p className="font-display text-3xl font-bold">15+</p>
+              <p className="font-display text-3xl font-bold">30+</p>
               <p className="font-body text-sm">Years of Artistry</p>
             </div>
           </div>
@@ -27,33 +27,33 @@ const AboutSection = () => {
               About the Artist
             </p>
             <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground leading-tight">
-              Where Tradition
+              Where Emotion
               <br />
-              <span className="italic text-primary">Meets Expression</span>
+              <span className="italic text-primary">Finds Its Voice</span>
             </h2>
             <div className="space-y-4 font-body text-muted-foreground leading-relaxed">
               <p>
-                Neelu Kanwaria is a celebrated Indian artist whose work bridges the rich heritage of traditional Indian art with contemporary expression. Working primarily in oil, watercolor, and charcoal, her pieces capture the soul of India — its vibrant villages, serene landscapes, and the grace of its people.
+                Neelu Kanwaria paints what words cannot say. For her, art is a language of its own — a way to give shape to the quiet emotions, struggles and strength of everyday human life.
               </p>
               <p>
-                With over 15 years of dedicated practice, Neelu has exhibited at prestigious galleries across India and has collectors worldwide. Her distinctive style combines bold brushwork with delicate detail, creating pieces that are both powerful and intimate.
+                The faces of ordinary people return again and again in her work, often brought to life through her distinctive pour painting technique. She works across charcoal, soft pastels and acrylics.
               </p>
               <p>
-                Each artwork is a meditation — a careful study of light, color, and emotion that invites the viewer to pause and feel deeply.
+                A graduate of the Rajasthan School of Art, Neelu has been practising for more than 30 years and has exhibited her work in India and abroad.
               </p>
             </div>
             <div className="flex gap-8 pt-4">
               <div>
-                <p className="font-display text-2xl font-bold text-foreground">156</p>
-                <p className="font-body text-sm text-muted-foreground">Artworks Created</p>
+                <p className="font-display text-2xl font-bold text-foreground">30+</p>
+                <p className="font-body text-sm text-muted-foreground">Years of Practice</p>
               </div>
               <div>
-                <p className="font-display text-2xl font-bold text-foreground">23</p>
+                <p className="font-display text-2xl font-bold text-foreground">3</p>
+                <p className="font-body text-sm text-muted-foreground">Core Mediums</p>
+              </div>
+              <div>
+                <p className="font-display text-2xl font-bold text-foreground">India & Abroad</p>
                 <p className="font-body text-sm text-muted-foreground">Exhibitions</p>
-              </div>
-              <div>
-                <p className="font-display text-2xl font-bold text-foreground">12</p>
-                <p className="font-body text-sm text-muted-foreground">Awards</p>
               </div>
             </div>
           </div>

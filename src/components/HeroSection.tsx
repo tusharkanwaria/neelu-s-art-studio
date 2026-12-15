@@ -2,7 +2,15 @@ import artwork1 from "@/assets/artwork-1.jpg";
 import artwork5 from "@/assets/artwork-5.jpg";
 import artwork3 from "@/assets/artwork-3.jpg";
 
+import { useArtworks } from "@/hooks/use-artworks";
+
 const HeroSection = () => {
+  const { data: artworks = [] } = useArtworks();
+  const [img1, img2, img3] = [
+    artworks[0]?.image_url ?? artwork1,
+    artworks[1]?.image_url ?? artwork3,
+    artworks[2]?.image_url ?? artwork5,
+  ];
   return (
     <section id="home" className="pt-16 min-h-screen flex items-center bg-background">
       <div className="container mx-auto px-4 py-16">
@@ -10,7 +18,7 @@ const HeroSection = () => {
           <div className="space-y-8 animate-fade-in">
             <div className="space-y-2">
               <p className="font-body text-sm uppercase tracking-[0.3em] text-muted-foreground">
-                Fine Art &amp; Paintings
+                Charcoal · Soft Pastels · Acrylics
               </p>
               <h1 className="font-display text-5xl md:text-7xl font-bold leading-[1.1] text-foreground">
                 Neelu
@@ -19,7 +27,7 @@ const HeroSection = () => {
               </h1>
             </div>
             <p className="font-body text-lg text-muted-foreground max-w-md leading-relaxed">
-              Creating soul-stirring paintings and drawings that capture the vibrant essence of Indian culture, nature, and the human spirit.
+              Paintings and drawings that give voice to unspoken emotion — the faces, struggles and quiet strength of everyday people.
             </p>
             <div className="flex gap-4">
               <a
@@ -41,8 +49,8 @@ const HeroSection = () => {
             <div className="space-y-4">
               <div className="rounded-2xl overflow-hidden shadow-lg">
                 <img
-                  src={artwork1}
-                  alt="Village painting"
+                  src={img1}
+                  alt="Artwork by Neelu Kanwaria"
                   className="w-full h-64 object-cover hover:scale-105 transition-transform duration-500"
                   width={800}
                   height={1024}
@@ -50,8 +58,8 @@ const HeroSection = () => {
               </div>
               <div className="rounded-2xl overflow-hidden shadow-lg">
                 <img
-                  src={artwork3}
-                  alt="Abstract painting"
+                  src={img2}
+                  alt="Artwork by Neelu Kanwaria"
                   className="w-full h-48 object-cover hover:scale-105 transition-transform duration-500"
                   loading="lazy"
                   width={800}
@@ -62,8 +70,8 @@ const HeroSection = () => {
             <div className="pt-8">
               <div className="rounded-2xl overflow-hidden shadow-lg">
                 <img
-                  src={artwork5}
-                  alt="Dancer portrait"
+                  src={img3}
+                  alt="Artwork by Neelu Kanwaria"
                   className="w-full h-80 object-cover hover:scale-105 transition-transform duration-500"
                   loading="lazy"
                   width={800}
