@@ -12,6 +12,12 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
+  // Production: minified, no source maps, no console output, no comments.
+  build: {
+    sourcemap: false,
+    minify: "esbuild",
+  },
+  esbuild: mode === "production" ? { drop: ["console", "debugger"], legalComments: "none" } : undefined,
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   resolve: {
     alias: {

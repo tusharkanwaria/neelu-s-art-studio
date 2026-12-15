@@ -48,13 +48,20 @@ export const formatPrice = (p: number | null) =>
   p == null ? "Price on request" : `₹${p.toLocaleString("en-IN")}`;
 
 // ---------- session ----------
+// Auto-logout after 30 min of no activity, and always after 12 hours.
+// On logout the refresh token is revoked on the server, so a stolen copy is useless.
+const IDLE_LIMIT_MS = 30 * 60 * 1000;
+const ABSOLUTE_LIMIT_MS = 12 * 60 * 60 * 1000;
+
 interface Session {
   access_token: string;
   refresh_token: string;
   expires_at: number; // ms
+  started_at: number; // ms
+  last_active: number; // ms
 }
 
-const loadSession = (): Session | null => {
+const readSession = (): Session | null => {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
     return raw ? (JSON.parse(raw) as Session) : null;
@@ -63,23 +70,15 @@ const loadSession = (): Session | null => {
   }
 };
 
-const saveSession = (data: { access_token: string; refresh_token: string; expires_in: number }) => {
-  const s: Session = {
-    access_token: data.access_token,
-    refresh_token: data.refresh_token,
-    expires_at: Date.now() + data.expires_in * 1000,
-  };
+const writeSession = (s: Session) => {
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify(s));
   } catch {
     /* ignore */
   }
-  return s;
 };
 
-export const hasSession = () => loadSession() !== null;
-
-export const logout = () => {
+const clearLocal = () => {
   try {
     localStorage.removeItem(SESSION_KEY);
   } catch {
@@ -87,27 +86,72 @@ export const logout = () => {
   }
 };
 
-const authRequest = async (grant: string, body: object) => {
+const isExpired = (s: Session) =>
+  Date.now() - s.last_active > IDLE_LIMIT_MS || Date.now() - s.started_at > ABSOLUTE_LIMIT_MS;
+
+const loadSession = (): Session | null => {
+  const s = readSession();
+  if (s && isExpired(s)) {
+    void logout();
+    return null;
+  }
+  return s;
+};
+
+const saveSession = (data: { access_token: string; refresh_token: string; expires_in: number }, startedAt?: number) => {
+  const now = Date.now();
+  const s: Session = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token,
+    expires_at: now + data.expires_in * 1000,
+    started_at: startedAt ?? now,
+    last_active: now,
+  };
+  writeSession(s);
+  return s;
+};
+
+export const hasSession = () => loadSession() !== null;
+
+/** Call on taps/typing so the idle timer resets. */
+export const touchSession = () => {
+  const s = readSession();
+  if (s && !isExpired(s)) writeSession({ ...s, last_active: Date.now() });
+};
+
+/** Revokes every session of this user on the server, then forgets it locally. */
+export const logout = async () => {
+  const s = readSession();
+  clearLocal();
+  if (!s || !isConfigured) return;
+  await fetch(`${SB_URL}/auth/v1/logout?scope=global`, {
+    method: "POST",
+    headers: { apikey: KEY!, Authorization: `Bearer ${s.access_token}` },
+  }).catch(() => undefined);
+};
+
+const authRequest = async (grant: string, body: object, startedAt?: number) => {
   const res = await fetch(`${SB_URL}/auth/v1/token?grant_type=${grant}`, {
     method: "POST",
     headers: { apikey: KEY!, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  if (res.status === 429) throw new Error("Too many tries. Please wait a few minutes.");
   if (!res.ok) throw new Error("Wrong password. Please try again.");
-  return saveSession(await res.json());
+  return saveSession(await res.json(), startedAt);
 };
 
-export const login = (password: string) =>
-  authRequest("password", { email: ADMIN_EMAIL, password });
+export const login = (password: string) => authRequest("password", { email: ADMIN_EMAIL, password });
 
 const getToken = async (): Promise<string> => {
   const s = loadSession();
   if (!s) throw new Error("Please log in again.");
+  touchSession();
   if (Date.now() < s.expires_at - 60_000) return s.access_token;
   try {
-    return (await authRequest("refresh_token", { refresh_token: s.refresh_token })).access_token;
+    return (await authRequest("refresh_token", { refresh_token: s.refresh_token }, s.started_at)).access_token;
   } catch {
-    logout();
+    await logout();
     throw new Error("Please log in again.");
   }
 };
@@ -182,6 +226,7 @@ const shrinkImage = (file: File): Promise<Blob> =>
   });
 
 export const uploadImage = async (file: File) => {
+  if (!file.type.startsWith("image/")) throw new Error("Please choose a photo.");
   const token = await getToken();
   const blob = await shrinkImage(file);
   const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;

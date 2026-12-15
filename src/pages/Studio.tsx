@@ -1,5 +1,5 @@
 // "My Studio" — the only page Neelu uses. Big buttons, one password, nothing technical.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Camera, Trash2, LogOut, ArrowLeft, Loader2 } from "lucide-react";
 import { useArtworks } from "@/hooks/use-artworks";
@@ -13,6 +13,7 @@ import {
   isConfigured,
   login,
   logout,
+  touchSession,
   updateArtwork,
   uploadImage,
 } from "@/lib/artworks";
@@ -225,6 +226,33 @@ const Studio = () => {
   const [editing, setEditing] = useState<Artwork | "new" | null>(null);
   const { data: artworks = [], isLoading } = useArtworks();
 
+  // Keep this page out of search engines.
+  useEffect(() => {
+    const meta = document.createElement("meta");
+    meta.name = "robots";
+    meta.content = "noindex, nofollow";
+    document.head.appendChild(meta);
+    return () => meta.remove();
+  }, []);
+
+  // Any tap or keypress counts as activity; check every 20 s for the auto-logout.
+  useEffect(() => {
+    if (!loggedIn) return;
+    const onActivity = () => touchSession();
+    const events = ["pointerdown", "keydown", "scroll"] as const;
+    events.forEach((e) => window.addEventListener(e, onActivity, { passive: true }));
+    const timer = window.setInterval(() => {
+      if (!hasSession()) {
+        setEditing(null);
+        setLoggedIn(false);
+      }
+    }, 20_000);
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, onActivity));
+      window.clearInterval(timer);
+    };
+  }, [loggedIn]);
+
   if (!isConfigured) {
     return (
       <div className="min-h-screen p-8 text-xl text-center">
@@ -276,7 +304,7 @@ const Studio = () => {
 
           <button
             onClick={() => {
-              logout();
+              void logout();
               setLoggedIn(false);
             }}
             className="w-full flex items-center justify-center gap-2 py-4 text-lg text-muted-foreground"

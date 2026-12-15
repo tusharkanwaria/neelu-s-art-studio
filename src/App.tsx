@@ -5,7 +5,11 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
-import Studio from "./pages/Studio.tsx";
+import { lazy, Suspense } from "react";
+
+const Studio = lazy(() => import("./pages/Studio.tsx"));
+// Unlisted path for the editing page; set VITE_STUDIO_PATH to something only you know.
+const STUDIO_PATH = `/${(import.meta.env.VITE_STUDIO_PATH as string | undefined) || "studio"}`;
 
 const queryClient = new QueryClient();
 
@@ -17,7 +21,14 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
-          <Route path="/studio" element={<Studio />} />
+          <Route
+            path={STUDIO_PATH}
+            element={
+              <Suspense fallback={null}>
+                <Studio />
+              </Suspense>
+            }
+          />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
