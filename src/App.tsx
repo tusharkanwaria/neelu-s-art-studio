@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
+import ArtworkPage from "./pages/ArtworkPage.tsx";
 import { lazy, Suspense } from "react";
 
 const Studio = lazy(() => import("./pages/Studio.tsx"));
@@ -21,6 +22,7 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/art/:id" element={<ArtworkPage />} />
           <Route
             path={STUDIO_PATH}
             element={

@@ -5,13 +5,16 @@ import artwork3 from "@/assets/artwork-3.jpg";
 import artwork4 from "@/assets/artwork-4.jpg";
 import artwork8 from "@/assets/artwork-8.jpg";
 
+export type ArtStatus = "available" | "reserved" | "sold";
+
 export interface Artwork {
   id: string;
   title: string;
+  description?: string;
   medium: string;
   size: string;
   price: number | null;
-  status: "available" | "sold";
+  status: ArtStatus;
   image_url: string;
   image_path?: string | null;
   created_at?: string;
@@ -22,6 +25,7 @@ export type ArtworkInput = Omit<Artwork, "id" | "created_at">;
 const SB_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, "");
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 export const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL as string | undefined;
+export const ADMIN_PHONE = import.meta.env.VITE_ADMIN_PHONE as string | undefined;
 const BUCKET = "artworks";
 const SESSION_KEY = "neelu-studio-session";
 
@@ -130,26 +134,54 @@ export const logout = async () => {
   }).catch(() => undefined);
 };
 
-const authRequest = async (grant: string, body: object, startedAt?: number) => {
-  const res = await fetch(`${SB_URL}/auth/v1/token?grant_type=${grant}`, {
+const refreshRequest = async (body: object, startedAt?: number) => {
+  const res = await fetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: "POST",
+    headers: { apikey: KEY!, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error("Please log in again.");
+  return saveSession(await res.json(), startedAt);
+};
+
+// ---- One-time-code login (WhatsApp first, email as backup) ----
+export type OtpChannel = "whatsapp" | "email";
+
+export const sendLoginCode = async (channel: OtpChannel) => {
+  const body =
+    channel === "whatsapp"
+      ? { phone: ADMIN_PHONE, create_user: false, channel: "sms" }
+      : { email: ADMIN_EMAIL, create_user: false };
+  const res = await fetch(`${SB_URL}/auth/v1/otp`, {
+    method: "POST",
+    headers: { apikey: KEY!, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 429) throw new Error("Please wait a minute before asking for a new code.");
+  if (!res.ok) throw new Error(channel === "whatsapp" ? "Could not send WhatsApp code." : "Could not send email code.");
+};
+
+export const verifyLoginCode = async (channel: OtpChannel, code: string) => {
+  const body =
+    channel === "whatsapp"
+      ? { type: "sms", phone: ADMIN_PHONE, token: code.trim() }
+      : { type: "email", email: ADMIN_EMAIL, token: code.trim() };
+  const res = await fetch(`${SB_URL}/auth/v1/verify`, {
     method: "POST",
     headers: { apikey: KEY!, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   if (res.status === 429) throw new Error("Too many tries. Please wait a few minutes.");
-  if (!res.ok) throw new Error("Wrong password. Please try again.");
-  return saveSession(await res.json(), startedAt);
+  if (!res.ok) throw new Error("That code is wrong or expired. Please try again.");
+  return saveSession(await res.json());
 };
-
-export const login = (password: string) => authRequest("password", { email: ADMIN_EMAIL, password });
 
 const getToken = async (): Promise<string> => {
   const s = loadSession();
   if (!s) throw new Error("Please log in again.");
-  touchSession();
   if (Date.now() < s.expires_at - 60_000) return s.access_token;
   try {
-    return (await authRequest("refresh_token", { refresh_token: s.refresh_token }, s.started_at)).access_token;
+    return (await refreshRequest({ refresh_token: s.refresh_token }, s.started_at)).access_token;
   } catch {
     await logout();
     throw new Error("Please log in again.");
@@ -237,4 +269,88 @@ export const uploadImage = async (file: File) => {
   });
   if (!res.ok) throw new Error("Photo upload failed. Please try again.");
   return { image_path: path, image_url: `${SB_URL}/storage/v1/object/public/${BUCKET}/${path}` };
+};
+
+export const fetchArtwork = async (id: string): Promise<Artwork | null> => {
+  if (!isConfigured) return SAMPLE_ARTWORKS.find((a) => a.id === id) ?? null;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const res = await fetch(`${SB_URL}/rest/v1/artworks?select=*&id=eq.${id}`, { headers: headers() });
+  if (!res.ok) throw new Error("Could not load artwork");
+  const rows = (await res.json()) as Artwork[];
+  return rows[0] ?? null;
+};
+
+// ---------- orders ----------
+export type OrderStatus = "new" | "paid" | "shipped" | "cancelled";
+
+export interface Order {
+  id: string;
+  artwork_id: string | null;
+  artwork_title: string;
+  amount: number | null;
+  buyer_name: string;
+  buyer_phone: string;
+  buyer_email: string;
+  address: string;
+  message: string;
+  status: OrderStatus;
+  created_at: string;
+}
+
+export interface OrderRequest {
+  artworkId: string;
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  message: string;
+}
+
+/** Public: anyone can request to buy. Price comes from the database, not from here. */
+export const placeOrder = async (o: OrderRequest) => {
+  if (!isConfigured) throw new Error("Online orders are not switched on yet. Please use WhatsApp.");
+  const res = await fetch(`${SB_URL}/rest/v1/rpc/place_order`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({
+      p_artwork_id: o.artworkId,
+      p_name: o.name,
+      p_phone: o.phone,
+      p_email: o.email,
+      p_address: o.address,
+      p_message: o.message,
+    }),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const msg = body?.message as string | undefined;
+    // Only show our own friendly messages; hide anything technical.
+    if (res.status === 400 && msg && /available|requests|later|contact/i.test(msg)) throw new Error(msg);
+    throw new Error("Please check your name and phone number and try again.");
+  }
+  const row = (Array.isArray(body) ? body[0] : body) as { order_id: string; amount: number | null; artwork_title: string };
+  return row;
+};
+
+export const fetchOrders = async (): Promise<Order[]> => {
+  const res = await fetch(`${SB_URL}/rest/v1/orders?select=*&order=created_at.desc&limit=200`, {
+    headers: headers(await getToken()),
+  });
+  if (!res.ok) throw new Error("Could not load orders");
+  return res.json();
+};
+
+export const updateOrder = async (id: string, status: OrderStatus) => {
+  const res = await fetch(`${SB_URL}/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: headers(await getToken()),
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) throw new Error("Could not save. Please try again.");
+};
+
+export const statusLabel: Record<ArtStatus, string> = {
+  available: "Available",
+  reserved: "Reserved",
+  sold: "Sold",
 };

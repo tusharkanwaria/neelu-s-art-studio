@@ -105,6 +105,10 @@
     @apply bg-gallery-available text-background text-xs font-body font-medium px-3 py-1 rounded-full;
   }
 
+  .gallery-badge-reserved {
+    @apply bg-gallery-gold text-foreground text-xs font-body font-medium px-3 py-1 rounded-full;
+  }
+
   .gallery-badge-sold {
     @apply bg-gallery-sold text-background text-xs font-body font-medium px-3 py-1 rounded-full;
   }

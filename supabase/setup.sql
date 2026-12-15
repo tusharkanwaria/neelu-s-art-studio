@@ -1,8 +1,11 @@
--- Run once in Supabase → SQL Editor.
+-- Run once in Supabase → SQL Editor (safe to re-run).
 -- Security model: the browser is untrusted. Every rule is enforced HERE, on the server.
--- Visitors can only READ artworks. Only the one user listed in private.admins can change anything.
+-- Visitors can read artworks and place an order request (rate-limited).
+-- Only the one user listed in private.admins can change anything or see orders.
 
--- ---------- Admin allow-list (not reachable through the public API) ----------
+-- =====================================================================
+-- Admin allow-list (not reachable through the public API)
+-- =====================================================================
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
 
@@ -10,7 +13,6 @@ create table if not exists private.admins (
   user_id uuid primary key references auth.users (id) on delete cascade
 );
 
--- SECURITY DEFINER so policies can check the list without exposing it.
 create or replace function public.is_admin()
 returns boolean
 language sql
@@ -23,32 +25,33 @@ $$;
 revoke all on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 
--- ---------- Artworks ----------
+-- =====================================================================
+-- Artworks
+-- =====================================================================
 create table if not exists public.artworks (
   id uuid primary key default gen_random_uuid(),
   title text not null default 'Untitled' check (char_length(title) between 1 and 120),
+  description text not null default '' check (char_length(description) <= 1000),
   medium text not null default '' check (char_length(medium) <= 60),
   size text not null default '' check (char_length(size) <= 40),
   price integer check (price is null or price between 0 and 100000000),
-  status text not null default 'available' check (status in ('available', 'sold')),
+  status text not null default 'available' check (status in ('available', 'reserved', 'sold')),
   -- Photos may only come from this project's own bucket (blocks javascript:/external URLs).
-  image_url text not null check (image_url ~ '^https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/artworks/[A-Za-z0-9._-]+$'),
+  image_url text not null check (image_url ~ '^https?://[A-Za-z0-9.:-]+/storage/v1/object/public/artworks/[A-Za-z0-9._-]+$'),
   image_path text check (image_path ~ '^[A-Za-z0-9._-]+$'),
   created_at timestamptz not null default now()
 );
 
 alter table public.artworks enable row level security;
-alter table public.artworks force row level security;
 
--- Least privilege at the grant level too.
 revoke all on public.artworks from anon, authenticated;
 grant select on public.artworks to anon, authenticated;
 grant insert, update, delete on public.artworks to authenticated;
 
 drop policy if exists "Anyone can view artworks" on public.artworks;
-drop policy if exists "Artist can add artworks" on public.artworks;
-drop policy if exists "Artist can edit artworks" on public.artworks;
-drop policy if exists "Artist can delete artworks" on public.artworks;
+drop policy if exists "Only admin can add" on public.artworks;
+drop policy if exists "Only admin can edit" on public.artworks;
+drop policy if exists "Only admin can delete" on public.artworks;
 
 create policy "Anyone can view artworks" on public.artworks
   for select using (true);
@@ -59,7 +62,103 @@ create policy "Only admin can edit" on public.artworks
 create policy "Only admin can delete" on public.artworks
   for delete to authenticated using ((select public.is_admin()));
 
--- ---------- Photo bucket: public read, 5 MB max, images only ----------
+-- =====================================================================
+-- Orders (buyers can only create them through place_order; only admin can read)
+-- =====================================================================
+create table if not exists public.orders (
+  id uuid primary key default gen_random_uuid(),
+  artwork_id uuid references public.artworks (id) on delete set null,
+  artwork_title text not null,
+  amount integer,
+  buyer_name text not null check (char_length(buyer_name) between 2 and 80),
+  buyer_phone text not null check (buyer_phone ~ '^\+?[0-9 ()-]{8,20}$'),
+  buyer_email text not null default '' check (buyer_email = '' or buyer_email ~ '^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$'),
+  address text not null default '' check (char_length(address) <= 500),
+  message text not null default '' check (char_length(message) <= 1000),
+  status text not null default 'new' check (status in ('new', 'paid', 'shipped', 'cancelled')),
+  created_at timestamptz not null default now()
+);
+create index if not exists orders_created_at_idx on public.orders (created_at desc);
+create index if not exists orders_phone_idx on public.orders (buyer_phone, created_at desc);
+
+alter table public.orders enable row level security;
+revoke all on public.orders from anon, authenticated;
+grant select, update, delete on public.orders to authenticated;
+
+drop policy if exists "Only admin can read orders" on public.orders;
+drop policy if exists "Only admin can update orders" on public.orders;
+drop policy if exists "Only admin can delete orders" on public.orders;
+create policy "Only admin can read orders" on public.orders
+  for select to authenticated using ((select public.is_admin()));
+create policy "Only admin can update orders" on public.orders
+  for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+create policy "Only admin can delete orders" on public.orders
+  for delete to authenticated using ((select public.is_admin()));
+
+-- Buyers place orders only through this function. Price/title are taken from the
+-- database (never from the browser), and it is rate-limited against spam.
+create or replace function public.place_order(
+  p_artwork_id uuid,
+  p_name text,
+  p_phone text,
+  p_email text default '',
+  p_address text default '',
+  p_message text default ''
+)
+returns table (order_id uuid, amount integer, artwork_title text)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  art public.artworks%rowtype;
+  clean_phone text := btrim(coalesce(p_phone, ''));
+  new_id uuid;
+begin
+  select * into art from public.artworks a where a.id = p_artwork_id;
+  if not found or art.status <> 'available' then
+    raise exception 'This artwork is no longer available.' using errcode = 'P0001';
+  end if;
+
+  if (select count(*) from public.orders o
+      where o.buyer_phone = clean_phone and o.created_at > now() - interval '1 day') >= 3 then
+    raise exception 'You have already sent a few requests today. Please wait, the artist will contact you.' using errcode = 'P0001';
+  end if;
+  if (select count(*) from public.orders o where o.created_at > now() - interval '1 hour') >= 30 then
+    raise exception 'Too many requests right now. Please try again later.' using errcode = 'P0001';
+  end if;
+
+  insert into public.orders (artwork_id, artwork_title, amount, buyer_name, buyer_phone, buyer_email, address, message)
+  values (art.id, art.title, art.price, btrim(p_name), clean_phone,
+          lower(btrim(coalesce(p_email, ''))), btrim(coalesce(p_address, '')), btrim(coalesce(p_message, '')))
+  returning id into new_id;
+
+  return query select new_id, art.price, art.title;
+end;
+$$;
+revoke all on function public.place_order(uuid, text, text, text, text, text) from public;
+grant execute on function public.place_order(uuid, text, text, text, text, text) to anon, authenticated;
+
+-- When an order is marked paid, the artwork is marked sold automatically.
+create or replace function public.order_paid_marks_sold()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.status = 'paid' and old.status is distinct from 'paid' and new.artwork_id is not null then
+    update public.artworks set status = 'sold' where id = new.artwork_id;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists order_paid_marks_sold on public.orders;
+create trigger order_paid_marks_sold after update of status on public.orders
+  for each row execute function public.order_paid_marks_sold();
+
+-- =====================================================================
+-- Photo bucket: public read, 5 MB max, images only, admin-only writes
+-- =====================================================================
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('artworks', 'artworks', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do update
@@ -67,16 +166,16 @@ on conflict (id) do update
       file_size_limit = excluded.file_size_limit,
       allowed_mime_types = excluded.allowed_mime_types;
 
-drop policy if exists "Artist can upload photos" on storage.objects;
-drop policy if exists "Artist can delete photos" on storage.objects;
-
+drop policy if exists "Only admin can upload photos" on storage.objects;
+drop policy if exists "Only admin can delete photos" on storage.objects;
 create policy "Only admin can upload photos" on storage.objects
   for insert to authenticated with check (bucket_id = 'artworks' and (select public.is_admin()));
 create policy "Only admin can delete photos" on storage.objects
   for delete to authenticated using (bucket_id = 'artworks' and (select public.is_admin()));
--- (No update policy: existing photos can't be overwritten, only deleted and re-uploaded.)
+-- (No update policy: existing photos can't be overwritten.)
 
--- ---------- LAST STEP: make your mother the only admin ----------
--- After creating her user in Authentication → Users, run this with her email:
+-- =====================================================================
+-- LAST STEP: make your mother the only admin (use her email)
+-- =====================================================================
 -- insert into private.admins (user_id)
 --   select id from auth.users where email = 'her-email@example.com';
