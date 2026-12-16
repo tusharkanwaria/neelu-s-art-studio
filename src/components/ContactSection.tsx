@@ -1,96 +1,93 @@
 import { useState } from "react";
-import { Mail, Phone, MapPin, Instagram, Send } from "lucide-react";
+import { site, whatsappLink } from "@/config/site";
+import { useInstagram } from "@/hooks/use-instagram";
 
 const ContactSection = () => {
-  const [formData, setFormData] = useState({ name: "", email: "", subject: "", message: "" });
+  const [form, setForm] = useState({ name: "", message: "" });
+  const { data: ig } = useInstagram();
+  const instagram = site.instagram || ig?.username || "";
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    alert("Thank you for your message! Neelu will get back to you soon.");
-    setFormData({ name: "", email: "", subject: "", message: "" });
+    window.open(whatsappLink(`Hello, I am ${form.name}.\n\n${form.message}`), "_blank", "noopener");
   };
 
   return (
-    <section id="contact" className="py-20 bg-background">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-12">
-          <p className="font-body text-sm uppercase tracking-[0.3em] text-muted-foreground mb-2">
-            Get in Touch
+    <section id="contact" className="py-20 md:py-28 border-t border-border scroll-mt-16">
+      <div className="container grid md:grid-cols-12 gap-12 md:gap-10">
+        <div className="md:col-span-4">
+          <h2 className="font-hero text-5xl md:text-6xl">Contact</h2>
+          <p className="mt-6 font-body text-lg text-foreground/80 max-w-sm">
+            For commissions, a portrait of someone you love, or a question about a work.
           </p>
-          <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground">
-            Commission & Inquiries
-          </h2>
+
+          <dl className="mt-10 space-y-5 font-body">
+            <div>
+              <dt className="text-sm text-muted-foreground">WhatsApp or phone</dt>
+              <dd>
+                <a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener noreferrer" className="inline-block py-1.5 text-lg link-quiet">
+                  {site.phoneDisplay}
+                </a>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Email</dt>
+              <dd>
+                <a href={`mailto:${site.email}`} className="inline-block py-1.5 text-lg link-quiet break-all">
+                  {site.email}
+                </a>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Studio</dt>
+              <dd className="text-lg">{site.location}</dd>
+            </div>
+            {instagram && (
+              <div>
+                <dt className="text-sm text-muted-foreground">Instagram</dt>
+                <dd>
+                  <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener noreferrer" className="inline-block py-1.5 text-lg link-quiet">
+                    @{instagram}
+                  </a>
+                </dd>
+              </div>
+            )}
+          </dl>
         </div>
 
-        <div className="grid lg:grid-cols-5 gap-12 max-w-5xl mx-auto">
-          <div className="lg:col-span-2 space-y-8">
-            <div className="space-y-6">
-              {[
-                { icon: Mail, label: "Email", value: "neelu@kanwaria.art" },
-                { icon: Phone, label: "Phone", value: "+91 98765 43210" },
-                { icon: MapPin, label: "Studio", value: "Jaipur, Rajasthan, India" },
-                { icon: Instagram, label: "Instagram", value: "@neelukanwaria" },
-              ].map((item) => (
-                <div key={item.label} className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center shrink-0">
-                    <item.icon size={18} className="text-primary" />
-                  </div>
-                  <div>
-                    <p className="font-body text-xs text-muted-foreground uppercase tracking-wider">
-                      {item.label}
-                    </p>
-                    <p className="font-body text-sm font-medium text-foreground">
-                      {item.value}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <form onSubmit={handleSubmit} className="lg:col-span-3 space-y-5">
-            <div className="grid sm:grid-cols-2 gap-5">
-              <input
-                type="text"
-                placeholder="Your Name"
-                required
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full px-4 py-3 rounded-lg bg-secondary border border-border font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
-              <input
-                type="email"
-                placeholder="Your Email"
-                required
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full px-4 py-3 rounded-lg bg-secondary border border-border font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
-            </div>
+        <form onSubmit={submit} className="md:col-span-7 md:col-start-6 space-y-8 self-start md:pt-24">
+          <div>
+            <label htmlFor="c-name" className="font-body text-sm text-muted-foreground">
+              Your name
+            </label>
             <input
-              type="text"
-              placeholder="Subject (e.g., Commission Inquiry)"
-              value={formData.subject}
-              onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-              className="w-full px-4 py-3 rounded-lg bg-secondary border border-border font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
-            />
-            <textarea
-              placeholder="Your Message..."
-              rows={5}
+              id="c-name"
+              className="field"
               required
-              value={formData.message}
-              onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-              className="w-full px-4 py-3 rounded-lg bg-secondary border border-border font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
+              autoComplete="name"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
             />
-            <button
-              type="submit"
-              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-primary text-primary-foreground font-body font-medium text-sm hover:opacity-90 transition-opacity"
-            >
-              <Send size={16} />
-              Send Message
-            </button>
-          </form>
-        </div>
+          </div>
+          <div>
+            <label htmlFor="c-msg" className="font-body text-sm text-muted-foreground">
+              Message
+            </label>
+            <textarea
+              id="c-msg"
+              className="field resize-none"
+              rows={4}
+              required
+              placeholder="Tell Neelu what you have in mind"
+              value={form.message}
+              onChange={(e) => setForm({ ...form, message: e.target.value })}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <button className="btn-ink">Send on WhatsApp</button>
+            <span className="font-body text-sm text-muted-foreground">Opens WhatsApp with your message ready to send.</span>
+          </div>
+        </form>
       </div>
     </section>
   );

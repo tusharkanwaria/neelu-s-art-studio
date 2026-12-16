@@ -1,167 +1,110 @@
-import { useState } from "react";
-import artwork1 from "@/assets/artwork-1.jpg";
-import artwork2 from "@/assets/artwork-2.jpg";
-import artwork3 from "@/assets/artwork-3.jpg";
-import artwork4 from "@/assets/artwork-4.jpg";
-import artwork5 from "@/assets/artwork-5.jpg";
-import artwork6 from "@/assets/artwork-6.jpg";
-import artwork7 from "@/assets/artwork-7.jpg";
-import artwork8 from "@/assets/artwork-8.jpg";
+import { useEffect, useMemo, useState } from "react";
+import { useArtworks } from "@/hooks/use-artworks";
+import { isConfigured } from "@/lib/artworks";
+import ArtCard from "@/components/ArtCard";
 
-type Status = "all" | "available" | "sold";
+type Filter = "all" | "available" | "sold";
 
-interface Artwork {
-  id: number;
-  title: string;
-  medium: string;
-  size: string;
-  price: string;
-  status: "available" | "sold";
-  image: string;
-  category: string;
-}
+const Tab = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) => (
+  <button
+    onClick={onClick}
+    aria-pressed={active}
+    className={`shrink-0 py-2.5 font-body text-[0.95rem] border-b transition-colors ${
+      active ? "text-foreground border-foreground" : "text-muted-foreground border-transparent hover:text-foreground"
+    }`}
+  >
+    {children}
+  </button>
+);
 
-const artworks: Artwork[] = [
-  { id: 1, title: "Golden Village", medium: "Oil on Canvas", size: '24" × 36"', price: "₹45,000", status: "available", image: artwork1, category: "Painting" },
-  { id: 2, title: "Lotus Serenity", medium: "Watercolor", size: '18" × 24"', price: "₹28,000", status: "sold", image: artwork2, category: "Watercolor" },
-  { id: 3, title: "Terracotta Dreams", medium: "Acrylic on Canvas", size: '30" × 30"', price: "₹55,000", status: "available", image: artwork3, category: "Abstract" },
-  { id: 4, title: "Royal Peacock", medium: "Pencil & Charcoal", size: '16" × 20"', price: "₹18,000", status: "sold", image: artwork4, category: "Drawing" },
-  { id: 5, title: "Classical Grace", medium: "Oil on Canvas", size: '24" × 36"', price: "₹65,000", status: "available", image: artwork5, category: "Portrait" },
-  { id: 6, title: "Desert Twilight", medium: "Watercolor", size: '20" × 28"', price: "₹32,000", status: "sold", image: artwork6, category: "Landscape" },
-  { id: 7, title: "Bazaar Life", medium: "Mixed Media", size: '36" × 36"', price: "₹72,000", status: "available", image: artwork7, category: "Painting" },
-  { id: 8, title: "Ancient Roots", medium: "Charcoal on Paper", size: '22" × 30"', price: "₹22,000", status: "available", image: artwork8, category: "Drawing" },
-];
-
-const filters: { label: string; value: Status }[] = [
-  { label: "All Works", value: "all" },
-  { label: "Available", value: "available" },
-  { label: "Sold", value: "sold" },
-];
+const useColumns = () => {
+  const get = () => (window.innerWidth >= 1024 ? 3 : window.innerWidth >= 480 ? 2 : 1);
+  const [cols, setCols] = useState(get);
+  useEffect(() => {
+    const onResize = () => setCols(get());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return cols;
+};
 
 const PortfolioGallery = () => {
-  const [activeFilter, setActiveFilter] = useState<Status>("all");
-  const [selectedArt, setSelectedArt] = useState<Artwork | null>(null);
+  const { data: artworks = [], isLoading, isError } = useArtworks();
+  const cols = useColumns();
+  const [status, setStatus] = useState<Filter>("all");
+  const [medium, setMedium] = useState("all");
 
-  const filtered = activeFilter === "all" ? artworks : artworks.filter((a) => a.status === activeFilter);
+  const mediums = useMemo(() => [...new Set(artworks.map((a) => a.medium).filter(Boolean))], [artworks]);
+  const counts = useMemo(
+    () => ({
+      all: artworks.length,
+      available: artworks.filter((a) => a.status === "available").length,
+      sold: artworks.filter((a) => a.status === "sold").length,
+    }),
+    [artworks],
+  );
+
+  const filtered = artworks.filter(
+    (a) =>
+      (status === "all" || a.status === status) &&
+      (medium === "all" || a.medium === medium),
+  );
 
   return (
-    <section id="portfolio" className="py-20 bg-background">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-12">
-          <p className="font-body text-sm uppercase tracking-[0.3em] text-muted-foreground mb-2">
-            Portfolio
-          </p>
-          <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground">
-            The Collection
-          </h2>
-        </div>
+    <section id="works" className="py-20 md:py-28 border-t border-border scroll-mt-16">
+      <div className="container">
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-12 md:mb-16">
+          <h2 className="font-hero text-5xl md:text-6xl">Works</h2>
 
-        <div className="flex justify-center gap-3 mb-12">
-          {filters.map((f) => (
-            <button
-              key={f.value}
-              onClick={() => setActiveFilter(f.value)}
-              className={`px-6 py-2.5 rounded-full font-body text-sm font-medium transition-all ${
-                activeFilter === f.value
-                  ? "bg-primary text-primary-foreground shadow-md"
-                  : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-5">
-          {filtered.map((art, i) => (
-            <div
-              key={art.id}
-              className="masonry-item animate-fade-in group relative"
-              style={{ animationDelay: `${i * 0.08}s` }}
-              onClick={() => setSelectedArt(art)}
-            >
-              <img
-                src={art.image}
-                alt={art.title}
-                className="w-full object-cover"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-foreground/0 group-hover:bg-foreground/40 transition-colors duration-300 flex items-end">
-                <div className="p-4 w-full translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-display text-lg font-semibold text-background">
-                        {art.title}
-                      </h3>
-                      <p className="font-body text-xs text-background/80">
-                        {art.medium}
-                      </p>
-                    </div>
-                    <span
-                      className={art.status === "available" ? "gallery-badge-available" : "gallery-badge-sold"}
-                    >
-                      {art.status === "available" ? "Available" : "Sold"}
-                    </span>
-                  </div>
-                </div>
+          <div className="space-y-4 md:text-right">
+            <div className="flex flex-wrap gap-x-6 md:justify-end">
+              <Tab active={status === "all"} onClick={() => setStatus("all")}>
+                All <span className="text-muted-foreground">({counts.all})</span>
+              </Tab>
+              <Tab active={status === "available"} onClick={() => setStatus("available")}>
+                Available <span className="text-muted-foreground">({counts.available})</span>
+              </Tab>
+              <Tab active={status === "sold"} onClick={() => setStatus("sold")}>
+                Sold <span className="text-muted-foreground">({counts.sold})</span>
+              </Tab>
+            </div>
+            {mediums.length > 1 && (
+              <div className="flex gap-x-6 overflow-x-auto -mx-5 px-5 py-1 md:overflow-visible md:flex-wrap md:justify-end md:mx-0 md:px-0">
+                <Tab active={medium === "all"} onClick={() => setMedium("all")}>
+                  Every medium
+                </Tab>
+                {mediums.map((m) => (
+                  <Tab key={m} active={medium === m} onClick={() => setMedium(m)}>
+                    {m}
+                  </Tab>
+                ))}
               </div>
+            )}
+          </div>
+        </div>
+
+        {!isConfigured && (
+          <p className="mb-10 font-body text-sm text-muted-foreground">Preview: these are sample images until Neelu adds her own work.</p>
+        )}
+        {isLoading && <p className="font-body text-muted-foreground">Loading the works…</p>}
+        {isError && <p className="font-body text-muted-foreground">The works could not be loaded. Refresh the page to try again.</p>}
+        {!isLoading && !isError && filtered.length === 0 && (
+          <p className="font-body text-muted-foreground">Nothing here yet. New works are added regularly.</p>
+        )}
+
+        {/* Newest first, reading left to right: deal works into columns round-robin. */}
+        <div className="flex gap-6 sm:gap-8 lg:gap-14 items-start">
+          {Array.from({ length: cols }, (_, c) => (
+            <div key={c} className="flex-1 min-w-0">
+              {filtered
+                .filter((_, i) => i % cols === c)
+                .map((art, j) => (
+                  <ArtCard key={art.id} art={art} eager={j < 2} />
+                ))}
             </div>
           ))}
         </div>
       </div>
-
-      {selectedArt && (
-        <div
-          className="fixed inset-0 z-50 bg-foreground/70 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setSelectedArt(null)}
-        >
-          <div
-            className="bg-background rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl animate-fade-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <img
-              src={selectedArt.image}
-              alt={selectedArt.title}
-              className="w-full max-h-[50vh] object-cover"
-            />
-            <div className="p-6 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display text-2xl font-bold text-foreground">
-                  {selectedArt.title}
-                </h3>
-                <span
-                  className={selectedArt.status === "available" ? "gallery-badge-available" : "gallery-badge-sold"}
-                >
-                  {selectedArt.status === "available" ? "Available" : "Sold"}
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-4 text-sm font-body">
-                <div>
-                  <p className="text-muted-foreground">Medium</p>
-                  <p className="font-medium text-foreground">{selectedArt.medium}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">Size</p>
-                  <p className="font-medium text-foreground">{selectedArt.size}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">Price</p>
-                  <p className="font-medium text-foreground">{selectedArt.price}</p>
-                </div>
-              </div>
-              {selectedArt.status === "available" && (
-                <a
-                  href="#contact"
-                  onClick={() => setSelectedArt(null)}
-                  className="inline-block mt-2 px-6 py-2.5 rounded-full bg-primary text-primary-foreground font-body text-sm font-medium hover:opacity-90 transition-opacity"
-                >
-                  Inquire About This Piece
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 };

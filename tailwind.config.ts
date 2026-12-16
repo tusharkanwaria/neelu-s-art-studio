@@ -7,15 +7,18 @@ export default {
   theme: {
     container: {
       center: true,
-      padding: "2rem",
+      padding: { DEFAULT: "1.25rem", md: "2.5rem", lg: "4rem" },
       screens: {
-        "2xl": "1400px",
+        md: "768px",
+        lg: "1024px",
+        xl: "1280px",
+        "2xl": "1440px",
       },
     },
     extend: {
       fontFamily: {
-        display: ['"Playfair Display"', 'serif'],
-        body: ['"DM Sans"', 'sans-serif'],
+        display: ['"Libre Caslon Text"', 'Georgia', 'serif'],
+        body: ['"Hanken Grotesk"', '"Noto Sans Devanagari"', 'system-ui', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",

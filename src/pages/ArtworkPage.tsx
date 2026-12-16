@@ -1,0 +1,220 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Maximize2 } from "lucide-react";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import BuyForm from "@/components/BuyForm";
+import Lightbox from "@/components/Lightbox";
+import ArtCard, { ArtImage, SoldMark } from "@/components/ArtCard";
+import { useArtworks } from "@/hooks/use-artworks";
+import { fetchArtwork, formatPrice, formatSize } from "@/lib/artworks";
+import { site, whatsappLink } from "@/config/site";
+
+const Row = ({ term, children }: { term: string; children: React.ReactNode }) => (
+  <div className="grid grid-cols-[8.5rem_1fr] gap-4 py-3.5 border-b border-border">
+    <dt className="text-muted-foreground">{term}</dt>
+    <dd>{children}</dd>
+  </div>
+);
+
+const ArtworkPage = () => {
+  const { id = "" } = useParams();
+  const { data: art, isLoading, isError, refetch } = useQuery({ queryKey: ["artwork", id], queryFn: () => fetchArtwork(id) });
+  const { data: all = [] } = useArtworks();
+  const [viewing, setViewing] = useState(false);
+  const closeViewer = useCallback(() => setViewing(false), []);
+  const [copied, setCopied] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [formVisible, setFormVisible] = useState(false);
+  const buyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  useEffect(() => {
+    if (art) document.title = `${art.title} by Neelu Kanwaria`;
+    return () => {
+      document.title = "Neelu Kanwaria | Paintings and drawings";
+    };
+  }, [art]);
+
+  const related = useMemo(() => {
+    if (!art) return [];
+    const others = all.filter((a) => a.id !== art.id);
+    return [...others.filter((a) => a.medium === art.medium), ...others.filter((a) => a.medium !== art.medium)].slice(0, 3);
+  }, [all, art]);
+
+  const share = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) await navigator.share({ title: art?.title, text: `${art?.title} by Neelu Kanwaria`, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch {
+      /* cancelled */
+    }
+  };
+
+  // Hide the sticky bar while the form itself is on screen.
+  useEffect(() => {
+    const el = buyRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setFormVisible(e.isIntersecting), { rootMargin: "0px 0px -10% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [art]);
+
+  const toBuy = () => buyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      <main className="container pt-24 md:pt-32 pb-24">
+        <Link to="/#works" className="inline-flex items-center gap-2 font-body text-[0.95rem] text-muted-foreground hover:text-foreground">
+          <ArrowLeft size={16} strokeWidth={1.5} /> All works
+        </Link>
+
+        {isLoading && <div className="mt-10 aspect-[4/5] max-w-xl bg-secondary/60 animate-pulse" aria-label="Loading" />}
+        {isError && (
+          <div className="py-24">
+            <h1 className="font-hero text-4xl">This work could not be loaded.</h1>
+            <p className="mt-3 font-body text-muted-foreground">Check your connection and try again.</p>
+            <button onClick={() => refetch()} className="btn-line mt-8">
+              Try again
+            </button>
+          </div>
+        )}
+        {!isLoading && !isError && !art && (
+          <div className="py-24">
+            <h1 className="font-display text-4xl">This work is no longer listed.</h1>
+            <Link to="/#works" className="btn-line mt-8">
+              See all works
+            </Link>
+          </div>
+        )}
+
+        {art && (
+          <>
+            <div className="mt-8 md:mt-12 grid md:grid-cols-12 gap-10 lg:gap-16 items-start">
+              <div className="md:col-span-6 lg:col-span-7">
+                <button onClick={() => setViewing(true)} className="group block w-full text-left" aria-label="View full screen">
+                  <div className="mat settle w-fit max-w-full mx-auto lg:mx-0">
+                    <ArtImage art={art} eager className="!w-auto max-h-[72vh]" />
+                  </div>
+                  <span className="mt-3 inline-flex items-center gap-2 font-body text-sm text-muted-foreground group-hover:text-foreground">
+                    <Maximize2 size={14} strokeWidth={1.5} /> View full screen
+                  </span>
+                </button>
+              </div>
+
+              <div className="md:col-span-6 lg:col-span-5 font-body">
+                <h1 className="font-display italic text-4xl md:text-5xl leading-[1.1]">{art.title}</h1>
+                <p className="mt-3 text-lg text-muted-foreground">
+                  {[art.medium, art.year].filter(Boolean).join(", ")}
+                </p>
+                <p className="mt-6 font-display text-3xl">
+                  {art.status === "available" ? formatPrice(art.price) : <SoldMark status={art.status} large />}
+                </p>
+
+                <div className="mt-8 grid grid-cols-2 sm:flex sm:flex-wrap gap-3">
+                  {art.status === "available" ? (
+                    <button onClick={toBuy} className="btn-ink col-span-2">
+                      Request to buy
+                    </button>
+                  ) : (
+                    <Link to="/#contact" className="btn-ink col-span-2">
+                      Ask about a similar work
+                    </Link>
+                  )}
+                  <a
+                    href={whatsappLink(`Hello, I have a question about "${art.title}". ${window.location.href}`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-line"
+                  >
+                    Ask on WhatsApp
+                  </a>
+                  <button onClick={share} className="btn-line">
+                    {copied ? "Link copied" : "Share"}
+                  </button>
+                </div>
+
+                {art.description && (
+                  <p className="mt-10 text-lg leading-[1.75] text-foreground/85 whitespace-pre-line max-w-[60ch]">{art.description}</p>
+                )}
+
+                <dl className="mt-10 border-t border-border text-[0.95rem]">
+                  {art.medium && <Row term="Medium">{art.medium}</Row>}
+                  {formatSize(art) && <Row term="Size">{formatSize(art)}</Row>}
+                  {art.year && <Row term="Year">{art.year}</Row>}
+                  {art.framing && <Row term="Framing">{art.framing}</Row>}
+                  <Row term="Edition">One of a kind, original</Row>
+                  <Row term="From">Directly from the artist's studio</Row>
+                  {site.certificateOfAuthenticity && <Row term="Certificate">Signed certificate of authenticity included</Row>}
+                  {art.instagram_url && (
+                    <Row term="Instagram">
+                      <a href={art.instagram_url} target="_blank" rel="noopener noreferrer" className="link-quiet">
+                        See this work on Instagram
+                      </a>
+                    </Row>
+                  )}
+                </dl>
+
+                <div className="mt-10 space-y-3 text-[0.95rem] text-foreground/80 max-w-[60ch]">
+                  <h2 className="font-display text-2xl text-foreground">Delivery and payment</h2>
+                  <p>{site.delivery}</p>
+                  {site.returns && <p>{site.returns}</p>}
+                </div>
+
+                {art.status === "available" && (
+                  <div ref={buyRef} className="mt-12 scroll-mt-24 bg-card p-6 md:p-8">
+                    <h2 className="font-display text-3xl">Request to buy</h2>
+                    <p className="mt-2 mb-6 text-[0.95rem] text-muted-foreground">
+                      Neelu will reply {site.replyTime} to confirm the work and delivery. Nothing is charged now.
+                    </p>
+                    <BuyForm art={art} onSent={() => setSent(true)} />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {related.length > 0 && (
+              <section className="mt-24 md:mt-32 pt-12 border-t border-border">
+                <h2 className="font-hero text-5xl mb-10">More works</h2>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 lg:gap-x-14">
+                  {related.map((r) => (
+                    <ArtCard key={r.id} art={r} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {art.status === "available" && !sent && !formVisible && (
+              <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)] bg-background/95 backdrop-blur-sm border-t border-border">
+                <div className="container flex items-center justify-between gap-4 py-3">
+                  <div className="min-w-0">
+                    <p className="font-display italic truncate">{art.title}</p>
+                    <p className="font-display">{formatPrice(art.price)}</p>
+                  </div>
+                  <button onClick={toBuy} className="btn-ink shrink-0 px-5">
+                    Request to buy
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {viewing && <Lightbox src={art.image_url} alt={art.title} caption={[art.title, art.year].filter(Boolean).join(", ")} onClose={closeViewer} />}
+          </>
+        )}
+      </main>
+      <Footer bottomSpace />
+    </div>
+  );
+};
+
+export default ArtworkPage;
