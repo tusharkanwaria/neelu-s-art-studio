@@ -1,9 +1,11 @@
 // Tiny Supabase client built on fetch (no extra dependency).
 // Needs VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY and VITE_ADMIN_EMAIL in the environment.
-import artwork1 from "@/assets/artwork-1.jpg";
-import artwork3 from "@/assets/artwork-3.jpg";
-import artwork4 from "@/assets/artwork-4.jpg";
-import artwork8 from "@/assets/artwork-8.jpg";
+import sampleDancer from "@/assets/artwork-5.jpg";
+import sampleLotus from "@/assets/artwork-2.jpg";
+import sampleDesert from "@/assets/artwork-6.jpg";
+import samplePeacock from "@/assets/artwork-4.jpg";
+import sampleMarket from "@/assets/artwork-7.jpg";
+import sampleBanyan from "@/assets/artwork-8.jpg";
 
 export type ArtStatus = "available" | "reserved" | "sold";
 
@@ -17,6 +19,7 @@ export interface Artwork {
   height_cm?: number | null;
   width_cm?: number | null;
   framing?: string;
+  instagram_url?: string | null;
   image_w?: number | null;
   image_h?: number | null;
   price: number | null;
@@ -45,12 +48,14 @@ export const MEDIUMS = [
   "Mixed Media",
 ];
 
-// Shown only until the real database is connected.
+// Shown only until the real database is connected (the site says so on the page).
 export const SAMPLE_ARTWORKS: Artwork[] = [
-  { id: "s1", title: "Sample Artwork", medium: "Acrylic on Canvas", size: '24" × 36"', price: 45000, status: "available", image_url: artwork1 },
-  { id: "s2", title: "Sample Artwork", medium: "Pour Painting", size: '30" × 30"', price: 55000, status: "available", image_url: artwork3 },
-  { id: "s3", title: "Sample Artwork", medium: "Charcoal on Paper", size: '16" × 20"', price: 18000, status: "sold", image_url: artwork4 },
-  { id: "s4", title: "Sample Artwork", medium: "Soft Pastels", size: '22" × 30"', price: 22000, status: "available", image_url: artwork8 },
+  { id: "sample-1", title: "Dancer in Red", year: 2025, medium: "Acrylic on Canvas", size: "", height_cm: 91, width_cm: 61, framing: "Stretched canvas, ready to hang", price: 45000, status: "available", image_url: sampleDancer, image_w: 800, image_h: 1024 },
+  { id: "sample-2", title: "Lotus Pond", year: 2025, medium: "Soft Pastels", size: "", height_cm: 46, width_cm: 61, framing: "Framed", price: 22000, status: "available", image_url: sampleLotus, image_w: 1024, image_h: 800 },
+  { id: "sample-3", title: "Banyan Study", year: 2024, medium: "Charcoal on Paper", size: "", height_cm: 56, width_cm: 38, framing: "Unframed", price: 16000, status: "available", image_url: sampleBanyan, image_w: 800, image_h: 1024 },
+  { id: "sample-4", title: "Desert Evening", year: 2024, medium: "Pour Painting", size: "", height_cm: 61, width_cm: 76, framing: "Framed", price: 32000, status: "reserved", image_url: sampleDesert, image_w: 1024, image_h: 800 },
+  { id: "sample-5", title: "Peacock", year: 2023, medium: "Pencil Drawing", size: "", height_cm: 51, width_cm: 41, framing: "Framed", price: 18000, status: "sold", image_url: samplePeacock, image_w: 800, image_h: 1024 },
+  { id: "sample-6", title: "Market Lanes", year: 2026, medium: "Acrylic on Canvas", size: "", height_cm: 76, width_cm: 76, framing: "Stretched canvas, ready to hang", price: null, status: "available", image_url: sampleMarket, image_w: 1024, image_h: 1024 },
 ];
 
 export const FRAMING = ["Unframed", "Framed", "Stretched canvas, ready to hang"];
@@ -120,14 +125,18 @@ const loadSession = (): Session | null => {
   return s;
 };
 
-const saveSession = (data: { access_token: string; refresh_token: string; expires_in: number }, startedAt?: number) => {
+const saveSession = (
+  data: { access_token: string; refresh_token: string; expires_in: number },
+  startedAt?: number,
+  lastActive?: number,
+) => {
   const now = Date.now();
   const s: Session = {
     access_token: data.access_token,
     refresh_token: data.refresh_token,
     expires_at: now + data.expires_in * 1000,
     started_at: startedAt ?? now,
-    last_active: now,
+    last_active: lastActive ?? now,
   };
   writeSession(s);
   return s;
@@ -152,14 +161,14 @@ export const logout = async () => {
   }).catch(() => undefined);
 };
 
-const refreshRequest = async (body: object, startedAt?: number) => {
+const refreshRequest = async (body: object, startedAt?: number, lastActive?: number) => {
   const res = await fetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`, {
     method: "POST",
     headers: { apikey: KEY!, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error("Please log in again.");
-  return saveSession(await res.json(), startedAt);
+  return saveSession(await res.json(), startedAt, lastActive);
 };
 
 // ---- One-time-code login by email (Supabase sends it via your SMTP, e.g. Resend) ----
@@ -189,7 +198,7 @@ const getToken = async (): Promise<string> => {
   if (!s) throw new Error("Please log in again.");
   if (Date.now() < s.expires_at - 60_000) return s.access_token;
   try {
-    return (await refreshRequest({ refresh_token: s.refresh_token }, s.started_at)).access_token;
+    return (await refreshRequest({ refresh_token: s.refresh_token }, s.started_at, s.last_active)).access_token;
   } catch {
     await logout();
     throw new Error("Please log in again.");
@@ -210,13 +219,15 @@ export const fetchArtworks = async (): Promise<Artwork[]> => {
   return res.json();
 };
 
-export const createArtwork = async (input: ArtworkInput) => {
+export const createArtwork = async (input: ArtworkInput): Promise<Artwork> => {
   const res = await fetch(`${SB_URL}/rest/v1/artworks`, {
     method: "POST",
     headers: { ...headers(await getToken()), Prefer: "return=representation" },
     body: JSON.stringify(input),
   });
   if (!res.ok) throw new Error("Could not save. Please try again.");
+  const rows = (await res.json()) as Artwork[];
+  return rows[0];
 };
 
 export const updateArtwork = async (id: string, patch: Partial<ArtworkInput>) => {
@@ -361,4 +372,37 @@ export const statusLabel: Record<ArtStatus, string> = {
   available: "Available",
   reserved: "Reserved",
   sold: "Sold",
+};
+
+// ---------- Instagram (via the "instagram" server function; the token never reaches the browser) ----------
+export interface InstagramPost {
+  id: string;
+  caption: string;
+  image: string;
+  permalink: string;
+  type: string;
+}
+export interface InstagramFeed {
+  connected: boolean;
+  username?: string;
+  items?: InstagramPost[];
+}
+
+export const fetchInstagramFeed = async (): Promise<InstagramFeed> => {
+  if (!isConfigured) return { connected: false };
+  const res = await fetch(`${SB_URL}/functions/v1/instagram`, { headers: { apikey: KEY! } });
+  if (!res.ok) return { connected: false };
+  return res.json();
+};
+
+/** Her login only: posts one artwork to her Instagram and returns the post's link. */
+export const postToInstagram = async (artworkId: string): Promise<string> => {
+  const res = await fetch(`${SB_URL}/functions/v1/instagram`, {
+    method: "POST",
+    headers: { apikey: KEY!, Authorization: `Bearer ${await getToken()}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ artwork_id: artworkId }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error ?? "Could not post to Instagram. Please try again.");
+  return body.permalink as string;
 };

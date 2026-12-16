@@ -34,13 +34,17 @@ create table if not exists public.artworks (
   description text not null default '' check (char_length(description) <= 1000),
   medium text not null default '' check (char_length(medium) <= 60),
   size text not null default '' check (char_length(size) <= 40),
-  price integer check (price is null or price between 0 and 100000000),
+  price integer check (price is null or price between 1 and 100000000),
   status text not null default 'available' check (status in ('available', 'reserved', 'sold')),
   -- Photos may only come from this project's own bucket (blocks javascript:/external URLs).
   image_url text not null check (image_url ~ '^https?://[A-Za-z0-9.:-]+/storage/v1/object/public/artworks/[A-Za-z0-9._-]+$'),
   image_path text check (image_path ~ '^[A-Za-z0-9._-]+$'),
   created_at timestamptz not null default now()
 );
+
+-- Prices must be positive (re-applied so older installs get the stricter rule)
+alter table public.artworks drop constraint if exists artworks_price_check;
+alter table public.artworks add constraint artworks_price_check check (price is null or price between 1 and 100000000);
 
 -- Extra catalogue details (safe on re-run)
 alter table public.artworks add column if not exists year integer check (year is null or year between 1950 and 2100);
@@ -84,10 +88,15 @@ create table if not exists public.orders (
   address text not null default '' check (char_length(address) <= 500),
   message text not null default '' check (char_length(message) <= 1000),
   status text not null default 'new' check (status in ('new', 'paid', 'shipped', 'cancelled')),
+  phone_key text,
+  client_ip text,
   created_at timestamptz not null default now()
 );
 create index if not exists orders_created_at_idx on public.orders (created_at desc);
-create index if not exists orders_phone_idx on public.orders (buyer_phone, created_at desc);
+alter table public.orders add column if not exists phone_key text;
+alter table public.orders add column if not exists client_ip text;
+create index if not exists orders_phone_idx on public.orders (phone_key, created_at desc);
+create index if not exists orders_ip_idx on public.orders (client_ip, created_at desc);
 
 alter table public.orders enable row level security;
 revoke all on public.orders from anon, authenticated;
@@ -121,6 +130,10 @@ as $$
 declare
   art public.artworks%rowtype;
   clean_phone text := btrim(coalesce(p_phone, ''));
+  -- Same number written differently (+91 98765…, 098765…, 98765…) counts as one buyer.
+  v_phone text := right(regexp_replace(clean_phone, '\D', '', 'g'), 10);
+  -- Visitor's IP as reported by Supabase's API gateway (empty when unavailable).
+  v_ip text := btrim(split_part(coalesce(nullif(current_setting('request.headers', true), '')::json->>'x-forwarded-for', ''), ',', 1));
   new_id uuid;
 begin
   select * into art from public.artworks a where a.id = p_artwork_id;
@@ -129,15 +142,20 @@ begin
   end if;
 
   if (select count(*) from public.orders o
-      where o.buyer_phone = clean_phone and o.created_at > now() - interval '1 day') >= 3 then
+      where o.phone_key = v_phone and o.created_at > now() - interval '1 day') >= 3 then
     raise exception 'You have already sent a few requests today. Please wait, the artist will contact you.' using errcode = 'P0001';
   end if;
-  if (select count(*) from public.orders o where o.created_at > now() - interval '1 hour') >= 30 then
+  if v_ip <> '' and (select count(*) from public.orders o
+      where o.client_ip = v_ip and o.created_at > now() - interval '1 day') >= 5 then
+    raise exception 'You have already sent a few requests today. Please wait, the artist will contact you.' using errcode = 'P0001';
+  end if;
+  -- Last-resort brake against a flood from many addresses.
+  if (select count(*) from public.orders o where o.created_at > now() - interval '1 hour') >= 100 then
     raise exception 'Too many requests right now. Please try again later.' using errcode = 'P0001';
   end if;
 
-  insert into public.orders (artwork_id, artwork_title, amount, buyer_name, buyer_phone, buyer_email, address, message)
-  values (art.id, art.title, art.price, btrim(p_name), clean_phone,
+  insert into public.orders (artwork_id, artwork_title, amount, buyer_name, buyer_phone, phone_key, client_ip, buyer_email, address, message)
+  values (art.id, art.title, art.price, btrim(p_name), clean_phone, v_phone, nullif(v_ip, ''),
           lower(btrim(coalesce(p_email, ''))), btrim(coalesce(p_address, '')), btrim(coalesce(p_message, '')))
   returning id into new_id;
 
@@ -154,8 +172,13 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  if new.status = 'paid' and old.status is distinct from 'paid' and new.artwork_id is not null then
-    update public.artworks set status = 'sold' where id = new.artwork_id;
+  if new.artwork_id is not null then
+    if new.status = 'paid' and old.status is distinct from 'paid' then
+      update public.artworks set status = 'sold' where id = new.artwork_id;
+    elsif new.status = 'cancelled' and old.status in ('paid', 'shipped') then
+      -- A paid order was cancelled: put the work back on sale.
+      update public.artworks set status = 'available' where id = new.artwork_id and status = 'sold';
+    end if;
   end if;
   return new;
 end;
@@ -163,6 +186,27 @@ $$;
 drop trigger if exists order_paid_marks_sold on public.orders;
 create trigger order_paid_marks_sold after update of status on public.orders
   for each row execute function public.order_paid_marks_sold();
+
+-- =====================================================================
+-- Instagram connection (only the server function can read this; the token never reaches a browser)
+-- =====================================================================
+create table if not exists public.instagram_account (
+  id integer primary key default 1 check (id = 1),
+  ig_user_id text,
+  username text,
+  access_token text not null,
+  token_refreshed_at timestamptz not null default now(),
+  expires_at timestamptz,
+  feed jsonb,
+  feed_cached_at timestamptz
+);
+alter table public.instagram_account enable row level security;
+revoke all on public.instagram_account from anon, authenticated;
+grant all on public.instagram_account to service_role;
+-- (No policies: visitors and even the artist's login cannot read the token.)
+
+alter table public.artworks add column if not exists instagram_url text
+  check (instagram_url is null or instagram_url ~ '^https://(www\.)?instagram\.com/[A-Za-z0-9_/.-]+$');
 
 -- =====================================================================
 -- Photo bucket: public read, 5 MB max, images only, admin-only writes

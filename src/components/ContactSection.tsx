@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { site, whatsappLink } from "@/config/site";
+import { useInstagram } from "@/hooks/use-instagram";
 
 const ContactSection = () => {
   const [form, setForm] = useState({ name: "", message: "" });
+  const { data: ig } = useInstagram();
+  const instagram = site.instagram || ig?.username || "";
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,12 +42,12 @@ const ContactSection = () => {
               <dt className="text-sm text-muted-foreground">Studio</dt>
               <dd className="text-lg">{site.location}</dd>
             </div>
-            {site.instagram && (
+            {instagram && (
               <div>
                 <dt className="text-sm text-muted-foreground">Instagram</dt>
                 <dd>
-                  <a href={`https://instagram.com/${site.instagram}`} target="_blank" rel="noopener noreferrer" className="text-lg link-quiet">
-                    @{site.instagram}
+                  <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener noreferrer" className="inline-block py-1.5 text-lg link-quiet">
+                    @{instagram}
                   </a>
                 </dd>
               </div>

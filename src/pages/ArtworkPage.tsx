@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Maximize2 } from "lucide-react";
@@ -20,9 +20,10 @@ const Row = ({ term, children }: { term: string; children: React.ReactNode }) =>
 
 const ArtworkPage = () => {
   const { id = "" } = useParams();
-  const { data: art, isLoading } = useQuery({ queryKey: ["artwork", id], queryFn: () => fetchArtwork(id) });
+  const { data: art, isLoading, isError, refetch } = useQuery({ queryKey: ["artwork", id], queryFn: () => fetchArtwork(id) });
   const { data: all = [] } = useArtworks();
   const [viewing, setViewing] = useState(false);
+  const closeViewer = useCallback(() => setViewing(false), []);
   const [copied, setCopied] = useState(false);
   const [sent, setSent] = useState(false);
   const [formVisible, setFormVisible] = useState(false);
@@ -79,7 +80,16 @@ const ArtworkPage = () => {
         </Link>
 
         {isLoading && <div className="mt-10 aspect-[4/5] max-w-xl bg-secondary/60 animate-pulse" aria-label="Loading" />}
-        {!isLoading && !art && (
+        {isError && (
+          <div className="py-24">
+            <h1 className="font-hero text-4xl">This work could not be loaded.</h1>
+            <p className="mt-3 font-body text-muted-foreground">Check your connection and try again.</p>
+            <button onClick={() => refetch()} className="btn-line mt-8">
+              Try again
+            </button>
+          </div>
+        )}
+        {!isLoading && !isError && !art && (
           <div className="py-24">
             <h1 className="font-display text-4xl">This work is no longer listed.</h1>
             <Link to="/#works" className="btn-line mt-8">
@@ -117,9 +127,9 @@ const ArtworkPage = () => {
                       Request to buy
                     </button>
                   ) : (
-                    <a href="/#contact" className="btn-ink col-span-2">
+                    <Link to="/#contact" className="btn-ink col-span-2">
                       Ask about a similar work
-                    </a>
+                    </Link>
                   )}
                   <a
                     href={whatsappLink(`Hello, I have a question about "${art.title}". ${window.location.href}`)}
@@ -146,6 +156,13 @@ const ArtworkPage = () => {
                   <Row term="Edition">One of a kind, original</Row>
                   <Row term="From">Directly from the artist's studio</Row>
                   {site.certificateOfAuthenticity && <Row term="Certificate">Signed certificate of authenticity included</Row>}
+                  {art.instagram_url && (
+                    <Row term="Instagram">
+                      <a href={art.instagram_url} target="_blank" rel="noopener noreferrer" className="link-quiet">
+                        See this work on Instagram
+                      </a>
+                    </Row>
+                  )}
                 </dl>
 
                 <div className="mt-10 space-y-3 text-[0.95rem] text-foreground/80 max-w-[60ch]">
@@ -191,7 +208,7 @@ const ArtworkPage = () => {
               </div>
             )}
 
-            {viewing && <Lightbox src={art.image_url} alt={art.title} caption={[art.title, art.year].filter(Boolean).join(", ")} onClose={() => setViewing(false)} />}
+            {viewing && <Lightbox src={art.image_url} alt={art.title} caption={[art.title, art.year].filter(Boolean).join(", ")} onClose={closeViewer} />}
           </>
         )}
       </main>

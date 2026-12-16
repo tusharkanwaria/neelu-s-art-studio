@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
+import { homeHref } from "@/lib/paths";
 
 const navLinks = [
-  { label: "Works", href: "/#works" },
-  { label: "About", href: "/#about" },
-  { label: "Buying", href: "/#buying" },
-  { label: "Contact", href: "/#contact" },
+  { label: "Works", href: homeHref("#works") },
+  { label: "About", href: homeHref("#about") },
+  { label: "Buying", href: homeHref("#buying") },
+  { label: "Contact", href: homeHref("#contact") },
 ];
 
 const Navbar = () => {
@@ -33,7 +34,7 @@ const Navbar = () => {
       }`}
     >
       <nav className="container flex items-center justify-between h-16 md:h-20">
-        <a href="/" className="font-display text-[1.35rem] md:text-2xl tracking-tight text-foreground">
+        <a href={homeHref()} className="font-display text-[1.35rem] md:text-2xl tracking-tight text-foreground">
           Neelu Kanwaria
         </a>
 

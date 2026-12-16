@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useArtworks } from "@/hooks/use-artworks";
+import { isConfigured } from "@/lib/artworks";
 import ArtCard from "@/components/ArtCard";
 
 type Filter = "all" | "available" | "sold";
@@ -37,7 +38,7 @@ const PortfolioGallery = () => {
   const counts = useMemo(
     () => ({
       all: artworks.length,
-      available: artworks.filter((a) => a.status !== "sold").length,
+      available: artworks.filter((a) => a.status === "available").length,
       sold: artworks.filter((a) => a.status === "sold").length,
     }),
     [artworks],
@@ -45,7 +46,7 @@ const PortfolioGallery = () => {
 
   const filtered = artworks.filter(
     (a) =>
-      (status === "all" || (status === "sold" ? a.status === "sold" : a.status !== "sold")) &&
+      (status === "all" || a.status === status) &&
       (medium === "all" || a.medium === medium),
   );
 
@@ -82,6 +83,9 @@ const PortfolioGallery = () => {
           </div>
         </div>
 
+        {!isConfigured && (
+          <p className="mb-10 font-body text-sm text-muted-foreground">Preview: these are sample images until Neelu adds her own work.</p>
+        )}
         {isLoading && <p className="font-body text-muted-foreground">Loading the works…</p>}
         {isError && <p className="font-body text-muted-foreground">The works could not be loaded. Refresh the page to try again.</p>}
         {!isLoading && !isError && filtered.length === 0 && (

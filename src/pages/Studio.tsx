@@ -12,6 +12,8 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { useArtworks } from "@/hooks/use-artworks";
+import { homeHref } from "@/lib/paths";
+import { useInstagram } from "@/hooks/use-instagram";
 import {
   Artwork,
   MEDIUMS,
@@ -31,6 +33,7 @@ import {
   updateOrder,
   touchSession,
   updateArtwork,
+  postToInstagram,
   uploadImage,
 } from "@/lib/artworks";
 
@@ -82,7 +85,9 @@ const Login = ({ onDone }: { onDone: () => void }) => {
   return (
     <div className="max-w-md mx-auto space-y-8 pt-16">
       <div className="text-center space-y-2">
-        <p className="font-display text-2xl text-muted-foreground">Neelu Kanwaria</p>
+        <p className="font-display text-2xl text-muted-foreground">
+          Neelu Kanwaria
+        </p>
         <h1 className="font-display text-5xl">My Studio</h1>
       </div>
       {!sent && (
@@ -129,14 +134,22 @@ const Login = ({ onDone }: { onDone: () => void }) => {
           <button className={btnPrimary} disabled={busy}>
             {busy ? <Loader2 className="animate-spin" /> : "Open my studio"}
           </button>
-          <button type="button" onClick={send} disabled={busy} className="w-full py-3 text-lg underline text-muted-foreground">
+          <button
+            type="button"
+            onClick={send}
+            disabled={busy}
+            className="w-full py-3 text-lg underline text-muted-foreground"
+          >
             Didn't get it? Send a new code
           </button>
         </form>
       )}
       {error && <p className="text-xl text-destructive text-center">{error}</p>}
       <p className="text-center pt-6">
-        <a href="/" className="text-lg underline text-muted-foreground">
+        <a
+          href={homeHref()}
+          className="text-lg underline text-muted-foreground"
+        >
           View website
         </a>
       </p>
@@ -162,11 +175,21 @@ const ArtworkForm = ({
   );
   const [medium, setMedium] = useState(art?.medium ?? MEDIUMS[0]);
   const [size, setSize] = useState(art?.size ?? "");
-  const [heightCm, setHeightCm] = useState(art?.height_cm ? String(art.height_cm) : "");
-  const [widthCm, setWidthCm] = useState(art?.width_cm ? String(art.width_cm) : "");
+  const [heightCm, setHeightCm] = useState(
+    art?.height_cm ? String(art.height_cm) : "",
+  );
+  const [widthCm, setWidthCm] = useState(
+    art?.width_cm ? String(art.width_cm) : "",
+  );
   const [year, setYear] = useState(art?.year ? String(art.year) : "");
   const [framing, setFraming] = useState(art?.framing ?? "");
   const [status, setStatus] = useState<ArtStatus>(art?.status ?? "available");
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const { data: ig } = useInstagram();
+  const igConnected = Boolean(ig?.connected);
+  const [igUrl, setIgUrl] = useState(art?.instagram_url ?? "");
+  const [shareIg, setShareIg] = useState(!art);
+  const [igBusy, setIgBusy] = useState(false);
   const [description, setDescription] = useState(art?.description ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -182,12 +205,23 @@ const ArtworkForm = ({
       setError("Please choose a photo first.");
       return;
     }
+    const cleaned = price.replace(/[,₹\s]/g, "");
+    const parsedPrice = cleaned ? Math.round(Number(cleaned)) : null;
+    if (
+      parsedPrice !== null &&
+      (!Number.isFinite(parsedPrice) || parsedPrice <= 0)
+    ) {
+      setError(
+        "Please write the price in numbers only, like 25000. Leave it empty for “Price on request”.",
+      );
+      return;
+    }
     setBusy(true);
     setError("");
     try {
       const fields = {
         title: title.trim() || "Untitled",
-        price: price.trim() ? Number(price.replace(/[^\d]/g, "")) : null,
+        price: parsedPrice,
         medium,
         size: size.trim(),
         height_cm: heightCm ? Number(heightCm) : null,
@@ -198,12 +232,32 @@ const ArtworkForm = ({
         status,
       };
       const img = file ? await uploadImage(file) : null;
-      if (art) {
-        await updateArtwork(art.id, img ? { ...fields, ...img } : fields);
+      // savedId: set once a new painting exists, so pressing Save again never makes a copy.
+      let id = art?.id ?? savedId;
+      if (id) {
+        await updateArtwork(id, img ? { ...fields, ...img } : fields);
       } else {
-        await createArtwork({ ...fields, ...img! });
+        id = (await createArtwork({ ...fields, ...img! })).id;
+        setSavedId(id);
       }
+      if (file) setFile(null);
       await qc.invalidateQueries({ queryKey: ["artworks"] });
+
+      if (shareIg && !igUrl) {
+        setIgBusy(true);
+        try {
+          const link = await postToInstagram(id);
+          setIgUrl(link);
+          await qc.invalidateQueries({ queryKey: ["instagram"] });
+        } catch (err) {
+          setError(
+            `Painting saved. Instagram post did not work: ${(err as Error).message}`,
+          );
+          return;
+        } finally {
+          setIgBusy(false);
+        }
+      }
       onClose();
     } catch (err) {
       setError((err as Error).message);
@@ -270,10 +324,11 @@ const ArtworkForm = ({
       )}
 
       <div>
-        <label className={label}>
+        <label className={label} htmlFor="f-price">
           Price in ₹ <Hindi>कीमत (खाली छोड़ें = "Price on request")</Hindi>
         </label>
         <input
+          id="f-price"
           inputMode="numeric"
           className={big}
           value={price}
@@ -307,10 +362,11 @@ const ArtworkForm = ({
       </div>
 
       <div>
-        <label className={label}>
+        <label className={label} htmlFor="f-title">
           Name of painting <Hindi>पेंटिंग का नाम</Hindi>
         </label>
         <input
+          id="f-title"
           className={big}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -319,10 +375,11 @@ const ArtworkForm = ({
       </div>
 
       <div>
-        <label className={label}>
+        <label className={label} htmlFor="f-medium">
           Medium <Hindi>माध्यम</Hindi>
         </label>
         <select
+          id="f-medium"
           className={big}
           value={medium}
           onChange={(e) => setMedium(e.target.value)}
@@ -334,10 +391,11 @@ const ArtworkForm = ({
       </div>
 
       <div>
-        <label className={label}>
+        <label className={label} htmlFor="f-desc">
           About this painting (optional) <Hindi>पेंटिंग के बारे में</Hindi>
         </label>
         <textarea
+          id="f-desc"
           className={`${big} resize-none`}
           rows={3}
           maxLength={1000}
@@ -351,10 +409,28 @@ const ArtworkForm = ({
           Size in cm (optional) <Hindi>साइज़ (सेमी में)</Hindi>
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <input inputMode="decimal" className={big} value={heightCm} onChange={(e) => setHeightCm(e.target.value.replace(/[^\d.]/g, ""))} placeholder="Height" aria-label="Height in cm" />
-          <input inputMode="decimal" className={big} value={widthCm} onChange={(e) => setWidthCm(e.target.value.replace(/[^\d.]/g, ""))} placeholder="Width" aria-label="Width in cm" />
+          <input
+            inputMode="decimal"
+            className={big}
+            value={heightCm}
+            onChange={(e) => setHeightCm(e.target.value.replace(/[^\d.]/g, ""))}
+            placeholder="Height"
+            aria-label="Height in cm"
+          />
+          <input
+            inputMode="decimal"
+            className={big}
+            value={widthCm}
+            onChange={(e) => setWidthCm(e.target.value.replace(/[^\d.]/g, ""))}
+            placeholder="Width"
+            aria-label="Width in cm"
+          />
         </div>
-        {!heightCm && size && <p className="mt-2 text-base text-muted-foreground">Old size: {size}</p>}
+        {!heightCm && size && (
+          <p className="mt-2 text-base text-muted-foreground">
+            Old size: {size}
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -362,13 +438,26 @@ const ArtworkForm = ({
           <label className={label} htmlFor="year">
             Year <Hindi>साल</Hindi>
           </label>
-          <input id="year" inputMode="numeric" maxLength={4} className={big} value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, ""))} placeholder="2026" />
+          <input
+            id="year"
+            inputMode="numeric"
+            maxLength={4}
+            className={big}
+            value={year}
+            onChange={(e) => setYear(e.target.value.replace(/\D/g, ""))}
+            placeholder="2026"
+          />
         </div>
         <div>
           <label className={label} htmlFor="framing">
             Frame <Hindi>फ्रेम</Hindi>
           </label>
-          <select id="framing" className={big} value={framing} onChange={(e) => setFraming(e.target.value)}>
+          <select
+            id="framing"
+            className={big}
+            value={framing}
+            onChange={(e) => setFraming(e.target.value)}
+          >
             <option value="">—</option>
             {[...new Set([...FRAMING, framing].filter(Boolean))].map((f) => (
               <option key={f}>{f}</option>
@@ -377,14 +466,48 @@ const ArtworkForm = ({
         </div>
       </div>
 
+      {igConnected && (
+        <div className="rounded-md border-2 border-input bg-card p-4">
+          {igUrl ? (
+            <p className="text-lg">
+              On Instagram ✓{" "}
+              <a
+                href={igUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline text-primary"
+              >
+                See the post
+              </a>
+            </p>
+          ) : (
+            <label className="flex items-center gap-4 text-xl cursor-pointer">
+              <input
+                type="checkbox"
+                className="w-7 h-7 accent-[hsl(var(--primary))]"
+                checked={shareIg}
+                onChange={(e) => setShareIg(e.target.checked)}
+              />
+              <span>
+                Also post on Instagram
+                <Hindi>Instagram पर भी डालें</Hindi>
+              </span>
+            </label>
+          )}
+        </div>
+      )}
+
       {error && <p className="text-xl text-destructive">{error}</p>}
 
       <button onClick={save} className={btnPrimary} disabled={busy}>
         {busy ? (
-          <Loader2 className="animate-spin" />
+          <>
+            <Loader2 className="animate-spin" />
+            {igBusy && <span className="text-xl">Posting to Instagram…</span>}
+          </>
         ) : (
           <>
-            Save <span className="text-lg opacity-80">सेव करें</span>
+            Save <span className="text-lg">सेव करें</span>
           </>
         )}
       </button>
@@ -455,7 +578,10 @@ const Orders = () => {
     <div className="space-y-4">
       {orders.map((o) => {
         const phone = o.buyer_phone.replace(/[^\d+]/g, "");
-        const wa = phone.replace(/^\+/, "").replace(/^(\d{10})$/, "91$1");
+        const wa = phone
+          .replace(/^\+/, "")
+          .replace(/^0+/, "")
+          .replace(/^(\d{10})$/, "91$1");
         return (
           <div
             key={o.id}
@@ -598,7 +724,7 @@ const Studio = () => {
         <div className="max-w-xl mx-auto space-y-6">
           <div className="flex items-center justify-between">
             <h1 className="font-display text-3xl font-bold">My Studio</h1>
-            <a href="/" className="text-lg text-primary underline">
+            <a href={homeHref()} className="text-lg text-primary underline">
               View website
             </a>
           </div>

@@ -50,7 +50,7 @@ export const ArtImage = ({ art, eager = false, className = "" }: { art: Artwork;
 };
 
 const ArtCard = ({ art, eager = false }: { art: Artwork; eager?: boolean }) => (
-  <Link to={`/art/${art.id}`} className="group block break-inside-avoid mb-10 md:mb-16" aria-label={`${art.title}, view details`}>
+  <Link to={`/art/${art.id}`} className="group block break-inside-avoid mb-10 md:mb-16">
     <div className="mat transition-transform duration-500 ease-out group-hover:-translate-y-1">
       <ArtImage art={art} eager={eager} />
     </div>
