@@ -1,28 +1,49 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, MessageCircle, Share2 } from "lucide-react";
+import { ArrowLeft, Maximize2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BuyForm from "@/components/BuyForm";
-import WhatsAppButton from "@/components/WhatsAppButton";
-import { fetchArtwork, formatPrice, statusLabel } from "@/lib/artworks";
-import { whatsappLink } from "@/config/site";
+import Lightbox from "@/components/Lightbox";
+import ArtCard, { ArtImage, SoldMark } from "@/components/ArtCard";
+import { useArtworks } from "@/hooks/use-artworks";
+import { fetchArtwork, formatPrice, formatSize } from "@/lib/artworks";
+import { site, whatsappLink } from "@/config/site";
 
-const badge = { available: "gallery-badge-available", reserved: "gallery-badge-reserved", sold: "gallery-badge-sold" };
+const Row = ({ term, children }: { term: string; children: React.ReactNode }) => (
+  <div className="grid grid-cols-[8.5rem_1fr] gap-4 py-3.5 border-b border-border">
+    <dt className="text-muted-foreground">{term}</dt>
+    <dd>{children}</dd>
+  </div>
+);
 
 const ArtworkPage = () => {
   const { id = "" } = useParams();
   const { data: art, isLoading } = useQuery({ queryKey: ["artwork", id], queryFn: () => fetchArtwork(id) });
+  const { data: all = [] } = useArtworks();
+  const [viewing, setViewing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [formVisible, setFormVisible] = useState(false);
+  const buyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (art) document.title = `${art.title} | Neelu Kanwaria`;
     window.scrollTo(0, 0);
+  }, [id]);
+
+  useEffect(() => {
+    if (art) document.title = `${art.title} by Neelu Kanwaria`;
     return () => {
-      document.title = "Neelu Kanwaria | Fine Art Portfolio";
+      document.title = "Neelu Kanwaria | Paintings and drawings";
     };
   }, [art]);
+
+  const related = useMemo(() => {
+    if (!art) return [];
+    const others = all.filter((a) => a.id !== art.id);
+    return [...others.filter((a) => a.medium === art.medium), ...others.filter((a) => a.medium !== art.medium)].slice(0, 3);
+  }, [all, art]);
 
   const share = async () => {
     const url = window.location.href;
@@ -34,87 +55,147 @@ const ArtworkPage = () => {
         setTimeout(() => setCopied(false), 2000);
       }
     } catch {
-      /* user cancelled */
+      /* cancelled */
     }
   };
+
+  // Hide the sticky bar while the form itself is on screen.
+  useEffect(() => {
+    const el = buyRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setFormVisible(e.isIntersecting), { rootMargin: "0px 0px -10% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [art]);
+
+  const toBuy = () => buyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="container mx-auto px-4 pt-24 pb-16">
-        <Link to="/#portfolio" className="inline-flex items-center gap-2 font-body text-sm text-muted-foreground hover:text-foreground mb-6">
-          <ArrowLeft size={16} /> Back to collection
+      <main className="container pt-24 md:pt-32 pb-24">
+        <Link to="/#works" className="inline-flex items-center gap-2 font-body text-[0.95rem] text-muted-foreground hover:text-foreground">
+          <ArrowLeft size={16} strokeWidth={1.5} /> All works
         </Link>
 
-        {isLoading && <Loader2 className="mx-auto animate-spin text-muted-foreground" />}
+        {isLoading && <div className="mt-10 aspect-[4/5] max-w-xl bg-secondary/60 animate-pulse" aria-label="Loading" />}
         {!isLoading && !art && (
-          <p className="font-body text-center text-muted-foreground py-20">This artwork could not be found.</p>
+          <div className="py-24">
+            <h1 className="font-display text-4xl">This work is no longer listed.</h1>
+            <Link to="/#works" className="btn-line mt-8">
+              See all works
+            </Link>
+          </div>
         )}
 
         {art && (
-          <div className="grid lg:grid-cols-5 gap-8 lg:gap-12 items-start">
-            <a href={art.image_url} target="_blank" rel="noopener noreferrer" className="lg:col-span-3 block rounded-2xl overflow-hidden bg-secondary/50">
-              <img src={art.image_url} alt={art.title} className="w-full max-h-[80vh] object-contain" />
-            </a>
-
-            <div className="lg:col-span-2 space-y-6">
-              <div className="space-y-2">
-                <span className={badge[art.status]}>{statusLabel[art.status]}</span>
-                <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">{art.title}</h1>
-                <p className="font-display text-2xl text-primary">{art.status === "sold" ? "Sold" : formatPrice(art.price)}</p>
-              </div>
-
-              <dl className="grid grid-cols-2 gap-4 font-body text-sm">
-                {art.medium && (
-                  <div>
-                    <dt className="text-muted-foreground">Medium</dt>
-                    <dd className="font-medium">{art.medium}</dd>
+          <>
+            <div className="mt-8 md:mt-12 grid md:grid-cols-12 gap-10 lg:gap-16 items-start">
+              <div className="md:col-span-6 lg:col-span-7">
+                <button onClick={() => setViewing(true)} className="group block w-full text-left" aria-label="View full screen">
+                  <div className="mat settle w-fit max-w-full mx-auto lg:mx-0">
+                    <ArtImage art={art} eager className="!w-auto max-h-[72vh]" />
                   </div>
-                )}
-                {art.size && (
-                  <div>
-                    <dt className="text-muted-foreground">Size</dt>
-                    <dd className="font-medium">{art.size}</dd>
-                  </div>
-                )}
-              </dl>
-
-              {art.description && <p className="font-body text-muted-foreground leading-relaxed whitespace-pre-line">{art.description}</p>}
-
-              {art.status === "available" && (
-                <div className="rounded-2xl border border-border p-5 bg-card">
-                  <BuyForm art={art} />
-                </div>
-              )}
-              {art.status === "reserved" && (
-                <p className="font-body text-sm text-muted-foreground">This piece is reserved for a buyer. Message Neelu to join the waiting list.</p>
-              )}
-              {art.status === "sold" && (
-                <p className="font-body text-sm text-muted-foreground">This piece has found a home. Neelu accepts commissions for similar work.</p>
-              )}
-
-              <div className="flex gap-3">
-                <a
-                  href={whatsappLink(`Hello, I am interested in "${art.title}". ${window.location.href}`)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-full border border-border font-body text-sm font-medium hover:bg-secondary"
-                >
-                  <MessageCircle size={16} /> Ask on WhatsApp
-                </a>
-                <button
-                  onClick={share}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full border border-border font-body text-sm font-medium hover:bg-secondary"
-                >
-                  <Share2 size={16} /> {copied ? "Link copied" : "Share"}
+                  <span className="mt-3 inline-flex items-center gap-2 font-body text-sm text-muted-foreground group-hover:text-foreground">
+                    <Maximize2 size={14} strokeWidth={1.5} /> View full screen
+                  </span>
                 </button>
               </div>
+
+              <div className="md:col-span-6 lg:col-span-5 font-body">
+                <h1 className="font-display italic text-4xl md:text-5xl leading-[1.1]">{art.title}</h1>
+                <p className="mt-3 text-lg text-muted-foreground">
+                  {[art.medium, art.year].filter(Boolean).join(", ")}
+                </p>
+                <p className="mt-6 font-display text-3xl">
+                  {art.status === "available" ? formatPrice(art.price) : <SoldMark status={art.status} large />}
+                </p>
+
+                <div className="mt-8 grid grid-cols-2 sm:flex sm:flex-wrap gap-3">
+                  {art.status === "available" ? (
+                    <button onClick={toBuy} className="btn-ink col-span-2">
+                      Request to buy
+                    </button>
+                  ) : (
+                    <a href="/#contact" className="btn-ink col-span-2">
+                      Ask about a similar work
+                    </a>
+                  )}
+                  <a
+                    href={whatsappLink(`Hello, I have a question about "${art.title}". ${window.location.href}`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-line"
+                  >
+                    Ask on WhatsApp
+                  </a>
+                  <button onClick={share} className="btn-line">
+                    {copied ? "Link copied" : "Share"}
+                  </button>
+                </div>
+
+                {art.description && (
+                  <p className="mt-10 text-lg leading-[1.75] text-foreground/85 whitespace-pre-line max-w-[60ch]">{art.description}</p>
+                )}
+
+                <dl className="mt-10 border-t border-border text-[0.95rem]">
+                  {art.medium && <Row term="Medium">{art.medium}</Row>}
+                  {formatSize(art) && <Row term="Size">{formatSize(art)}</Row>}
+                  {art.year && <Row term="Year">{art.year}</Row>}
+                  {art.framing && <Row term="Framing">{art.framing}</Row>}
+                  <Row term="Edition">One of a kind, original</Row>
+                  <Row term="From">Directly from the artist's studio</Row>
+                  {site.certificateOfAuthenticity && <Row term="Certificate">Signed certificate of authenticity included</Row>}
+                </dl>
+
+                <div className="mt-10 space-y-3 text-[0.95rem] text-foreground/80 max-w-[60ch]">
+                  <h2 className="font-display text-2xl text-foreground">Delivery and payment</h2>
+                  <p>{site.delivery}</p>
+                  {site.returns && <p>{site.returns}</p>}
+                </div>
+
+                {art.status === "available" && (
+                  <div ref={buyRef} className="mt-12 scroll-mt-24 bg-card p-6 md:p-8">
+                    <h2 className="font-display text-3xl">Request to buy</h2>
+                    <p className="mt-2 mb-6 text-[0.95rem] text-muted-foreground">
+                      Neelu will reply {site.replyTime} to confirm the work and delivery. Nothing is charged now.
+                    </p>
+                    <BuyForm art={art} onSent={() => setSent(true)} />
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+
+            {related.length > 0 && (
+              <section className="mt-24 md:mt-32 pt-12 border-t border-border">
+                <h2 className="font-hero text-5xl mb-10">More works</h2>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 lg:gap-x-14">
+                  {related.map((r) => (
+                    <ArtCard key={r.id} art={r} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {art.status === "available" && !sent && !formVisible && (
+              <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)] bg-background/95 backdrop-blur-sm border-t border-border">
+                <div className="container flex items-center justify-between gap-4 py-3">
+                  <div className="min-w-0">
+                    <p className="font-display italic truncate">{art.title}</p>
+                    <p className="font-display">{formatPrice(art.price)}</p>
+                  </div>
+                  <button onClick={toBuy} className="btn-ink shrink-0 px-5">
+                    Request to buy
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {viewing && <Lightbox src={art.image_url} alt={art.title} caption={[art.title, art.year].filter(Boolean).join(", ")} onClose={() => setViewing(false)} />}
+          </>
         )}
       </main>
-      <Footer />
-      <WhatsAppButton />
+      <Footer bottomSpace />
     </div>
   );
 };

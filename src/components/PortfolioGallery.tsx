@@ -1,29 +1,47 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
 import { useArtworks } from "@/hooks/use-artworks";
-import { formatPrice, statusLabel } from "@/lib/artworks";
+import ArtCard from "@/components/ArtCard";
 
 type Filter = "all" | "available" | "sold";
 
-const statusFilters: { label: string; value: Filter }[] = [
-  { label: "All", value: "all" },
-  { label: "Available", value: "available" },
-  { label: "Sold", value: "sold" },
-];
+const Tab = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) => (
+  <button
+    onClick={onClick}
+    aria-pressed={active}
+    className={`shrink-0 py-2.5 font-body text-[0.95rem] border-b transition-colors ${
+      active ? "text-foreground border-foreground" : "text-muted-foreground border-transparent hover:text-foreground"
+    }`}
+  >
+    {children}
+  </button>
+);
 
-const badge = { available: "gallery-badge-available", reserved: "gallery-badge-reserved", sold: "gallery-badge-sold" };
-
-const chip = (active: boolean) =>
-  `px-4 py-2 rounded-full font-body text-sm font-medium whitespace-nowrap transition-all ${
-    active ? "bg-primary text-primary-foreground shadow-md" : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-  }`;
+const useColumns = () => {
+  const get = () => (window.innerWidth >= 1024 ? 3 : window.innerWidth >= 480 ? 2 : 1);
+  const [cols, setCols] = useState(get);
+  useEffect(() => {
+    const onResize = () => setCols(get());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return cols;
+};
 
 const PortfolioGallery = () => {
   const { data: artworks = [], isLoading, isError } = useArtworks();
+  const cols = useColumns();
   const [status, setStatus] = useState<Filter>("all");
   const [medium, setMedium] = useState("all");
 
   const mediums = useMemo(() => [...new Set(artworks.map((a) => a.medium).filter(Boolean))], [artworks]);
+  const counts = useMemo(
+    () => ({
+      all: artworks.length,
+      available: artworks.filter((a) => a.status !== "sold").length,
+      sold: artworks.filter((a) => a.status === "sold").length,
+    }),
+    [artworks],
+  );
 
   const filtered = artworks.filter(
     (a) =>
@@ -32,65 +50,54 @@ const PortfolioGallery = () => {
   );
 
   return (
-    <section id="portfolio" className="py-16 md:py-20 bg-background">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-8 md:mb-12">
-          <p className="font-body text-sm uppercase tracking-[0.3em] text-muted-foreground mb-2">Portfolio</p>
-          <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground">The Collection</h2>
-        </div>
+    <section id="works" className="py-20 md:py-28 border-t border-border scroll-mt-16">
+      <div className="container">
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-12 md:mb-16">
+          <h2 className="font-hero text-5xl md:text-6xl">Works</h2>
 
-        <div className="flex justify-center gap-2 mb-3 overflow-x-auto pb-1">
-          {statusFilters.map((f) => (
-            <button key={f.value} onClick={() => setStatus(f.value)} className={chip(status === f.value)}>
-              {f.label}
-            </button>
-          ))}
-        </div>
-        {mediums.length > 1 && (
-          <div className="flex md:justify-center gap-2 mb-10 overflow-x-auto pb-1 -mx-4 px-4">
-            <button onClick={() => setMedium("all")} className={chip(medium === "all")}>
-              All mediums
-            </button>
-            {mediums.map((m) => (
-              <button key={m} onClick={() => setMedium(m)} className={chip(medium === m)}>
-                {m}
-              </button>
-            ))}
+          <div className="space-y-4 md:text-right">
+            <div className="flex flex-wrap gap-x-6 md:justify-end">
+              <Tab active={status === "all"} onClick={() => setStatus("all")}>
+                All <span className="text-muted-foreground">({counts.all})</span>
+              </Tab>
+              <Tab active={status === "available"} onClick={() => setStatus("available")}>
+                Available <span className="text-muted-foreground">({counts.available})</span>
+              </Tab>
+              <Tab active={status === "sold"} onClick={() => setStatus("sold")}>
+                Sold <span className="text-muted-foreground">({counts.sold})</span>
+              </Tab>
+            </div>
+            {mediums.length > 1 && (
+              <div className="flex gap-x-6 overflow-x-auto -mx-5 px-5 py-1 md:overflow-visible md:flex-wrap md:justify-end md:mx-0 md:px-0">
+                <Tab active={medium === "all"} onClick={() => setMedium("all")}>
+                  Every medium
+                </Tab>
+                {mediums.map((m) => (
+                  <Tab key={m} active={medium === m} onClick={() => setMedium(m)}>
+                    {m}
+                  </Tab>
+                ))}
+              </div>
+            )}
           </div>
-        )}
+        </div>
 
-        {isLoading && <p className="text-center font-body text-muted-foreground">Loading artworks…</p>}
-        {isError && <p className="text-center font-body text-muted-foreground">Could not load artworks. Please refresh.</p>}
+        {isLoading && <p className="font-body text-muted-foreground">Loading the works…</p>}
+        {isError && <p className="font-body text-muted-foreground">The works could not be loaded. Refresh the page to try again.</p>}
         {!isLoading && !isError && filtered.length === 0 && (
-          <p className="text-center font-body text-muted-foreground">New artworks coming soon.</p>
+          <p className="font-body text-muted-foreground">Nothing here yet. New works are added regularly.</p>
         )}
 
-        <div className="columns-2 lg:columns-3 gap-3 md:gap-5 space-y-3 md:space-y-5">
-          {filtered.map((art, i) => (
-            <Link
-              key={art.id}
-              to={`/art/${art.id}`}
-              className="masonry-item block break-inside-avoid animate-fade-in group"
-              style={{ animationDelay: `${Math.min(i, 8) * 0.06}s` }}
-            >
-              <div className="relative overflow-hidden rounded-xl">
-                <img
-                  src={art.image_url}
-                  alt={art.title}
-                  className="w-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                  loading="lazy"
-                />
-                {art.status !== "available" && (
-                  <span className={`absolute top-2 left-2 ${badge[art.status]}`}>{statusLabel[art.status]}</span>
-                )}
-              </div>
-              <div className="pt-2 pb-1 px-0.5">
-                <h3 className="font-display text-base md:text-lg font-semibold text-foreground leading-tight">{art.title}</h3>
-                <p className="font-body text-xs md:text-sm text-muted-foreground">
-                  {art.status === "sold" ? art.medium : formatPrice(art.price)}
-                </p>
-              </div>
-            </Link>
+        {/* Newest first, reading left to right: deal works into columns round-robin. */}
+        <div className="flex gap-6 sm:gap-8 lg:gap-14 items-start">
+          {Array.from({ length: cols }, (_, c) => (
+            <div key={c} className="flex-1 min-w-0">
+              {filtered
+                .filter((_, i) => i % cols === c)
+                .map((art, j) => (
+                  <ArtCard key={art.id} art={art} eager={j < 2} />
+                ))}
+            </div>
           ))}
         </div>
       </div>

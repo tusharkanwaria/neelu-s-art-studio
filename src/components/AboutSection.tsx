@@ -1,66 +1,52 @@
-import portrait from "@/assets/artist-portrait.jpg";
+import artistPortrait from "@/assets/artist-portrait.jpg";
 
-const AboutSection = () => {
-  return (
-    <section id="about" className="py-20 bg-secondary/30">
-      <div className="container mx-auto px-4">
-        <div className="grid lg:grid-cols-2 gap-16 items-center">
-          <div className="relative">
-            <div className="rounded-2xl overflow-hidden shadow-xl">
-              <img
-                src={portrait}
-                alt="Neelu Kanwaria in her studio"
-                className="w-full h-[500px] object-cover"
-                loading="lazy"
-                width={800}
-                height={1024}
-              />
-            </div>
-            <div className="absolute -bottom-6 -right-6 bg-primary text-primary-foreground rounded-xl p-6 shadow-lg hidden md:block">
-              <p className="font-display text-3xl font-bold">30+</p>
-              <p className="font-body text-sm">Years of Artistry</p>
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            <p className="font-body text-sm uppercase tracking-[0.3em] text-muted-foreground">
-              About the Artist
-            </p>
-            <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground leading-tight">
-              Where Emotion
-              <br />
-              <span className="italic text-primary">Finds Its Voice</span>
-            </h2>
-            <div className="space-y-4 font-body text-muted-foreground leading-relaxed">
-              <p>
-                Neelu Kanwaria paints what words cannot say. For her, art is a language of its own — a way to give shape to the quiet emotions, struggles and strength of everyday human life.
-              </p>
-              <p>
-                The faces of ordinary people return again and again in her work, often brought to life through her distinctive pour painting technique. She works across charcoal, soft pastels and acrylics.
-              </p>
-              <p>
-                A graduate of the Rajasthan School of Art, Neelu has been practising for more than 30 years and has exhibited her work in India and abroad.
-              </p>
-            </div>
-            <div className="flex gap-8 pt-4">
-              <div>
-                <p className="font-display text-2xl font-bold text-foreground">30+</p>
-                <p className="font-body text-sm text-muted-foreground">Years of Practice</p>
-              </div>
-              <div>
-                <p className="font-display text-2xl font-bold text-foreground">3</p>
-                <p className="font-body text-sm text-muted-foreground">Core Mediums</p>
-              </div>
-              <div>
-                <p className="font-display text-2xl font-bold text-foreground">India & Abroad</p>
-                <p className="font-body text-sm text-muted-foreground">Exhibitions</p>
-              </div>
-            </div>
-          </div>
-        </div>
+const AboutSection = () => (
+  <section id="about" className="py-20 md:py-28 border-t border-border scroll-mt-16">
+    <div className="container grid md:grid-cols-12 gap-12 md:gap-10">
+      <div className="md:col-span-4">
+        <img
+          src={artistPortrait}
+          alt="Neelu Kanwaria"
+          loading="lazy"
+          className="w-full max-w-[380px] aspect-[4/5] object-cover grayscale-[35%]"
+        />
       </div>
-    </section>
-  );
-};
+
+      <div className="md:col-span-7 md:col-start-6">
+        <h2 className="font-hero text-5xl md:text-6xl">About</h2>
+        <div className="mt-10 space-y-6 font-body text-lg leading-[1.75] text-foreground/85 max-w-[62ch]">
+          <p>
+            For Neelu Kanwaria, art is a language of its own: a way to give shape to the emotions that people carry quietly,
+            and to the struggles and strength of everyday life.
+          </p>
+          <p>
+            The faces of ordinary people return again and again in her work, often brought to life through her pour painting
+            technique, where colour is poured and guided rather than brushed. She also works in charcoal, soft pastels and
+            acrylics.
+          </p>
+          <p>
+            A graduate of the Rajasthan School of Art, she has been practising for more than thirty years and has exhibited in
+            India and abroad.
+          </p>
+        </div>
+
+        <dl className="mt-14 grid grid-cols-1 sm:grid-cols-[auto_auto_auto] sm:justify-start gap-6 sm:gap-x-12 border-t border-border pt-8">
+          <div>
+            <dt className="font-body text-sm text-muted-foreground">Practising</dt>
+            <dd className="mt-1 font-display text-xl">Over thirty years</dd>
+          </div>
+          <div>
+            <dt className="font-body text-sm text-muted-foreground">Trained at</dt>
+            <dd className="mt-1 font-display text-xl leading-snug [text-wrap:balance]">Rajasthan School of Art</dd>
+          </div>
+          <div>
+            <dt className="font-body text-sm text-muted-foreground">Exhibited</dt>
+            <dd className="mt-1 font-display text-xl">India and abroad</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+);
 
 export default AboutSection;

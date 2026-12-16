@@ -15,6 +15,7 @@ import { useArtworks } from "@/hooks/use-artworks";
 import {
   Artwork,
   MEDIUMS,
+  FRAMING,
   createArtwork,
   deleteArtwork,
   formatPrice,
@@ -23,7 +24,6 @@ import {
   logout,
   sendLoginCode,
   verifyLoginCode,
-  OtpChannel,
   ArtStatus,
   Order,
   OrderStatus,
@@ -35,34 +35,31 @@ import {
 } from "@/lib/artworks";
 
 const big =
-  "w-full rounded-xl border-2 border-border bg-background px-4 py-4 text-xl text-foreground focus:outline-none focus:border-primary";
+  "w-full rounded-md border-2 border-input bg-card px-4 py-4 text-xl text-foreground focus:outline-none focus:border-primary";
 const label = "block text-lg font-semibold text-foreground mb-2";
 const btnPrimary =
-  "w-full flex items-center justify-center gap-3 rounded-2xl bg-primary text-primary-foreground py-5 text-2xl font-semibold disabled:opacity-60";
+  "w-full flex items-center justify-center gap-3 rounded-lg bg-primary text-primary-foreground py-5 text-2xl font-semibold disabled:opacity-60";
 
 const Hindi = ({ children }: { children: React.ReactNode }) => (
-  <span className="block text-base font-normal opacity-80">{children}</span>
+  <span className="block text-lg font-normal">{children}</span>
 );
 
-// ---------------- Login (code on WhatsApp, email as backup) ----------------
+// ---------------- Login (one-time code sent to her email) ----------------
 const Login = ({ onDone }: { onDone: () => void }) => {
-  const [channel, setChannel] = useState<OtpChannel | null>(null);
+  const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const send = async (c: OtpChannel) => {
+  const send = async () => {
     setBusy(true);
     setError("");
     try {
-      await sendLoginCode(c);
-      setChannel(c);
+      await sendLoginCode();
+      setSent(true);
       setCode("");
     } catch (err) {
-      setError(
-        (err as Error).message +
-          (c === "whatsapp" ? " Try the email button below." : ""),
-      );
+      setError((err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -70,11 +67,10 @@ const Login = ({ onDone }: { onDone: () => void }) => {
 
   const verify = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!channel) return;
     setBusy(true);
     setError("");
     try {
-      await verifyLoginCode(channel, code);
+      await verifyLoginCode(code);
       onDone();
     } catch (err) {
       setError((err as Error).message);
@@ -84,52 +80,42 @@ const Login = ({ onDone }: { onDone: () => void }) => {
   };
 
   return (
-    <div className="max-w-md mx-auto space-y-6 pt-10">
-      <h1 className="font-display text-4xl font-bold text-center">My Studio</h1>
+    <div className="max-w-md mx-auto space-y-8 pt-16">
+      <div className="text-center space-y-2">
+        <p className="font-display text-2xl text-muted-foreground">Neelu Kanwaria</p>
+        <h1 className="font-display text-5xl">My Studio</h1>
+      </div>
+      {!sent && (
+        <p className="text-xl text-center">
+          We will send a code to your email.
+          <Hindi>हम आपके ईमेल पर एक कोड भेजेंगे।</Hindi>
+        </p>
+      )}
 
-      {!channel ? (
-        <>
-          <button
-            onClick={() => send("whatsapp")}
-            className={btnPrimary}
-            disabled={busy}
-          >
-            {busy ? (
-              <Loader2 className="animate-spin" />
-            ) : (
-              <span>
-                Send code to my WhatsApp
-                <Hindi>WhatsApp पर कोड भेजें</Hindi>
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => send("email")}
-            disabled={busy}
-            className="w-full py-4 text-xl underline text-primary"
-          >
-            Send code to my email instead
-          </button>
-        </>
+      {!sent ? (
+        <button onClick={send} className={btnPrimary} disabled={busy}>
+          {busy ? (
+            <Loader2 className="animate-spin" />
+          ) : (
+            <span>
+              Send me a login code
+              <Hindi>मेरे ईमेल पर कोड भेजें</Hindi>
+            </span>
+          )}
+        </button>
       ) : (
         <form onSubmit={verify} className="space-y-6">
           <p className="text-xl text-center">
-            {channel === "whatsapp"
-              ? "We sent a code to your WhatsApp."
-              : "We sent a code to your email."}
-            <Hindi>
-              {channel === "whatsapp"
-                ? "आपके WhatsApp पर कोड भेजा है।"
-                : "आपके ईमेल पर कोड भेजा है।"}
-            </Hindi>
+            Open your email and type the code here.
+            <Hindi>अपना ईमेल खोलें और कोड यहाँ लिखें।</Hindi>
           </p>
           <div>
             <label className={label} htmlFor="code">
-              Enter the code <Hindi>कोड लिखें</Hindi>
+              Code <Hindi>कोड</Hindi>
             </label>
             <input
               id="code"
-              className={`${big} text-center tracking-[0.5em] text-3xl`}
+              className={`${big} text-center tracking-[0.4em] text-3xl`}
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9]{6,10}"
@@ -141,18 +127,19 @@ const Login = ({ onDone }: { onDone: () => void }) => {
             />
           </div>
           <button className={btnPrimary} disabled={busy}>
-            {busy ? <Loader2 className="animate-spin" /> : "Open"}
+            {busy ? <Loader2 className="animate-spin" /> : "Open my studio"}
           </button>
-          <button
-            type="button"
-            onClick={() => setChannel(null)}
-            className="w-full py-3 text-lg underline text-muted-foreground"
-          >
-            Didn't get it? Send again
+          <button type="button" onClick={send} disabled={busy} className="w-full py-3 text-lg underline text-muted-foreground">
+            Didn't get it? Send a new code
           </button>
         </form>
       )}
       {error && <p className="text-xl text-destructive text-center">{error}</p>}
+      <p className="text-center pt-6">
+        <a href="/" className="text-lg underline text-muted-foreground">
+          View website
+        </a>
+      </p>
     </div>
   );
 };
@@ -175,6 +162,10 @@ const ArtworkForm = ({
   );
   const [medium, setMedium] = useState(art?.medium ?? MEDIUMS[0]);
   const [size, setSize] = useState(art?.size ?? "");
+  const [heightCm, setHeightCm] = useState(art?.height_cm ? String(art.height_cm) : "");
+  const [widthCm, setWidthCm] = useState(art?.width_cm ? String(art.width_cm) : "");
+  const [year, setYear] = useState(art?.year ? String(art.year) : "");
+  const [framing, setFraming] = useState(art?.framing ?? "");
   const [status, setStatus] = useState<ArtStatus>(art?.status ?? "available");
   const [description, setDescription] = useState(art?.description ?? "");
   const [busy, setBusy] = useState(false);
@@ -199,6 +190,10 @@ const ArtworkForm = ({
         price: price.trim() ? Number(price.replace(/[^\d]/g, "")) : null,
         medium,
         size: size.trim(),
+        height_cm: heightCm ? Number(heightCm) : null,
+        width_cm: widthCm ? Number(widthCm) : null,
+        year: year ? Number(year) : null,
+        framing,
         description: description.trim(),
         status,
       };
@@ -249,7 +244,7 @@ const ArtworkForm = ({
       />
       <button
         onClick={() => fileRef.current?.click()}
-        className="w-full rounded-2xl border-4 border-dashed border-border bg-secondary/50 overflow-hidden flex flex-col items-center justify-center min-h-[260px] text-xl text-muted-foreground"
+        className="w-full rounded-lg border-4 border-dashed border-border bg-secondary/50 overflow-hidden flex flex-col items-center justify-center min-h-[260px] text-xl text-muted-foreground"
       >
         {preview ? (
           <img
@@ -303,7 +298,7 @@ const ArtworkForm = ({
               key={value}
               type="button"
               onClick={() => setStatus(value)}
-              className={`rounded-xl py-4 text-lg font-semibold border-2 ${status === value ? `${active} border-transparent` : "border-border"}`}
+              className={`rounded-md py-4 text-lg font-semibold border-2 ${status === value ? `${active} border-transparent` : "border-border"}`}
             >
               {text}
             </button>
@@ -353,14 +348,33 @@ const ArtworkForm = ({
 
       <div>
         <label className={label}>
-          Size (optional) <Hindi>साइज़</Hindi>
+          Size in cm (optional) <Hindi>साइज़ (सेमी में)</Hindi>
         </label>
-        <input
-          className={big}
-          value={size}
-          onChange={(e) => setSize(e.target.value)}
-          placeholder='e.g. 24" × 36"'
-        />
+        <div className="grid grid-cols-2 gap-3">
+          <input inputMode="decimal" className={big} value={heightCm} onChange={(e) => setHeightCm(e.target.value.replace(/[^\d.]/g, ""))} placeholder="Height" aria-label="Height in cm" />
+          <input inputMode="decimal" className={big} value={widthCm} onChange={(e) => setWidthCm(e.target.value.replace(/[^\d.]/g, ""))} placeholder="Width" aria-label="Width in cm" />
+        </div>
+        {!heightCm && size && <p className="mt-2 text-base text-muted-foreground">Old size: {size}</p>}
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className={label} htmlFor="year">
+            Year <Hindi>साल</Hindi>
+          </label>
+          <input id="year" inputMode="numeric" maxLength={4} className={big} value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, ""))} placeholder="2026" />
+        </div>
+        <div>
+          <label className={label} htmlFor="framing">
+            Frame <Hindi>फ्रेम</Hindi>
+          </label>
+          <select id="framing" className={big} value={framing} onChange={(e) => setFraming(e.target.value)}>
+            <option value="">—</option>
+            {[...new Set([...FRAMING, framing].filter(Boolean))].map((f) => (
+              <option key={f}>{f}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {error && <p className="text-xl text-destructive">{error}</p>}
@@ -445,7 +459,7 @@ const Orders = () => {
         return (
           <div
             key={o.id}
-            className={`rounded-2xl border-2 p-4 space-y-3 ${o.status === "new" ? "border-primary" : "border-border"}`}
+            className={`rounded-lg border-2 p-4 space-y-3 ${o.status === "new" ? "border-primary" : "border-border"}`}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -478,7 +492,7 @@ const Orders = () => {
             <div className="grid grid-cols-2 gap-2">
               <a
                 href={`tel:${phone}`}
-                className="flex items-center justify-center gap-2 rounded-xl border-2 border-border py-3 text-lg font-semibold"
+                className="flex items-center justify-center gap-2 rounded-md border-2 border-border py-3 text-lg font-semibold"
               >
                 <Phone size={20} /> Call
               </a>
@@ -486,7 +500,7 @@ const Orders = () => {
                 href={`https://wa.me/${wa}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] text-white py-3 text-lg font-semibold"
+                className="flex items-center justify-center gap-2 rounded-md bg-[#25D366] text-white py-3 text-lg font-semibold"
               >
                 <MessageCircle size={20} /> WhatsApp
               </a>
@@ -503,7 +517,7 @@ const Orders = () => {
                   key={st}
                   disabled={busyId === o.id || o.status === st}
                   onClick={() => set(o, st)}
-                  className={`rounded-xl py-3 text-lg font-semibold border-2 disabled:opacity-50 ${o.status === st ? "bg-secondary border-transparent" : "border-border"}`}
+                  className={`rounded-md py-3 text-lg font-semibold border-2 disabled:opacity-50 ${o.status === st ? "bg-secondary border-transparent" : "border-border"}`}
                 >
                   {text}
                 </button>
@@ -589,7 +603,7 @@ const Studio = () => {
             </a>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 rounded-2xl bg-secondary p-1">
+          <div className="grid grid-cols-2 gap-2 rounded-lg bg-secondary p-1">
             {(
               [
                 ["paintings", "Paintings"],
@@ -599,7 +613,7 @@ const Studio = () => {
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className={`rounded-xl py-3 text-xl font-semibold ${tab === t ? "bg-background shadow" : "text-muted-foreground"}`}
+                className={`rounded-md py-3 text-xl font-semibold ${tab === t ? "bg-background shadow" : "text-muted-foreground"}`}
               >
                 {text}
                 {t === "orders" && orderCount > 0 && (
@@ -636,7 +650,7 @@ const Studio = () => {
                   <button
                     key={a.id}
                     onClick={() => setEditing(a)}
-                    className="text-left rounded-2xl overflow-hidden border-2 border-border bg-card"
+                    className="text-left rounded-lg overflow-hidden border-2 border-border bg-card"
                   >
                     <img
                       src={a.image_url}

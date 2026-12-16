@@ -42,6 +42,14 @@ create table if not exists public.artworks (
   created_at timestamptz not null default now()
 );
 
+-- Extra catalogue details (safe on re-run)
+alter table public.artworks add column if not exists year integer check (year is null or year between 1950 and 2100);
+alter table public.artworks add column if not exists height_cm numeric(6,1) check (height_cm is null or height_cm between 1 and 1000);
+alter table public.artworks add column if not exists width_cm numeric(6,1) check (width_cm is null or width_cm between 1 and 1000);
+alter table public.artworks add column if not exists image_w integer check (image_w is null or image_w between 1 and 10000);
+alter table public.artworks add column if not exists image_h integer check (image_h is null or image_h between 1 and 10000);
+alter table public.artworks add column if not exists framing text not null default '' check (char_length(framing) <= 60);
+
 alter table public.artworks enable row level security;
 
 revoke all on public.artworks from anon, authenticated;

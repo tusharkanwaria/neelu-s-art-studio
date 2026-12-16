@@ -13,6 +13,12 @@ export interface Artwork {
   description?: string;
   medium: string;
   size: string;
+  year?: number | null;
+  height_cm?: number | null;
+  width_cm?: number | null;
+  framing?: string;
+  image_w?: number | null;
+  image_h?: number | null;
   price: number | null;
   status: ArtStatus;
   image_url: string;
@@ -25,7 +31,6 @@ export type ArtworkInput = Omit<Artwork, "id" | "created_at">;
 const SB_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, "");
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 export const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL as string | undefined;
-export const ADMIN_PHONE = import.meta.env.VITE_ADMIN_PHONE as string | undefined;
 const BUCKET = "artworks";
 const SESSION_KEY = "neelu-studio-session";
 
@@ -47,6 +52,19 @@ export const SAMPLE_ARTWORKS: Artwork[] = [
   { id: "s3", title: "Sample Artwork", medium: "Charcoal on Paper", size: '16" × 20"', price: 18000, status: "sold", image_url: artwork4 },
   { id: "s4", title: "Sample Artwork", medium: "Soft Pastels", size: '22" × 30"', price: 22000, status: "available", image_url: artwork8 },
 ];
+
+export const FRAMING = ["Unframed", "Framed", "Stretched canvas, ready to hang"];
+
+/** "61 × 91 cm (24 × 36 in)" from height/width, else the free-text size. */
+export const formatSize = (a: Pick<Artwork, "height_cm" | "width_cm" | "size">) => {
+  const h = a.height_cm ? Number(a.height_cm) : 0;
+  const w = a.width_cm ? Number(a.width_cm) : 0;
+  if (h && w) {
+    const inch = (n: number) => Math.round((n / 2.54) * 10) / 10;
+    return `${h} × ${w} cm (${inch(h)} × ${inch(w)} in)`;
+  }
+  return a.size || "";
+};
 
 export const formatPrice = (p: number | null) =>
   p == null ? "Price on request" : `₹${p.toLocaleString("en-IN")}`;
@@ -144,32 +162,22 @@ const refreshRequest = async (body: object, startedAt?: number) => {
   return saveSession(await res.json(), startedAt);
 };
 
-// ---- One-time-code login (WhatsApp first, email as backup) ----
-export type OtpChannel = "whatsapp" | "email";
-
-export const sendLoginCode = async (channel: OtpChannel) => {
-  const body =
-    channel === "whatsapp"
-      ? { phone: ADMIN_PHONE, create_user: false, channel: "sms" }
-      : { email: ADMIN_EMAIL, create_user: false };
+// ---- One-time-code login by email (Supabase sends it via your SMTP, e.g. Resend) ----
+export const sendLoginCode = async () => {
   const res = await fetch(`${SB_URL}/auth/v1/otp`, {
     method: "POST",
     headers: { apikey: KEY!, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ email: ADMIN_EMAIL, create_user: false }),
   });
   if (res.status === 429) throw new Error("Please wait a minute before asking for a new code.");
-  if (!res.ok) throw new Error(channel === "whatsapp" ? "Could not send WhatsApp code." : "Could not send email code.");
+  if (!res.ok) throw new Error("The code could not be sent. Please try again in a minute.");
 };
 
-export const verifyLoginCode = async (channel: OtpChannel, code: string) => {
-  const body =
-    channel === "whatsapp"
-      ? { type: "sms", phone: ADMIN_PHONE, token: code.trim() }
-      : { type: "email", email: ADMIN_EMAIL, token: code.trim() };
+export const verifyLoginCode = async (code: string) => {
   const res = await fetch(`${SB_URL}/auth/v1/verify`, {
     method: "POST",
     headers: { apikey: KEY!, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ type: "email", email: ADMIN_EMAIL, token: code.trim() }),
   });
   if (res.status === 429) throw new Error("Too many tries. Please wait a few minutes.");
   if (!res.ok) throw new Error("That code is wrong or expired. Please try again.");
@@ -236,7 +244,7 @@ export const deleteArtwork = async (art: Artwork) => {
 };
 
 // Phone photos are huge — shrink to max 1600px JPEG before upload.
-const shrinkImage = (file: File): Promise<Blob> =>
+const shrinkImage = (file: File): Promise<{ blob: Blob; w: number | null; h: number | null }> =>
   new Promise((resolve) => {
     const img = new Image();
     const src = window.URL.createObjectURL(file);
@@ -248,11 +256,11 @@ const shrinkImage = (file: File): Promise<Blob> =>
       canvas.height = Math.round(img.height * scale);
       canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
       window.URL.revokeObjectURL(src);
-      canvas.toBlob((b) => resolve(b ?? file), "image/jpeg", 0.85);
+      canvas.toBlob((b) => resolve({ blob: b ?? file, w: canvas.width, h: canvas.height }), "image/jpeg", 0.85);
     };
     img.onerror = () => {
       window.URL.revokeObjectURL(src);
-      resolve(file);
+      resolve({ blob: file, w: null, h: null });
     };
     img.src = src;
   });
@@ -260,7 +268,7 @@ const shrinkImage = (file: File): Promise<Blob> =>
 export const uploadImage = async (file: File) => {
   if (!file.type.startsWith("image/")) throw new Error("Please choose a photo.");
   const token = await getToken();
-  const blob = await shrinkImage(file);
+  const { blob, w, h } = await shrinkImage(file);
   const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
   const res = await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${path}`, {
     method: "POST",
@@ -268,7 +276,7 @@ export const uploadImage = async (file: File) => {
     body: blob,
   });
   if (!res.ok) throw new Error("Photo upload failed. Please try again.");
-  return { image_path: path, image_url: `${SB_URL}/storage/v1/object/public/${BUCKET}/${path}` };
+  return { image_path: path, image_url: `${SB_URL}/storage/v1/object/public/${BUCKET}/${path}`, image_w: w, image_h: h };
 };
 
 export const fetchArtwork = async (id: string): Promise<Artwork | null> => {

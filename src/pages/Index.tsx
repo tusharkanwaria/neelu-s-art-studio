@@ -1,6 +1,5 @@
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
-import DashboardStats from "@/components/DashboardStats";
 import PortfolioGallery from "@/components/PortfolioGallery";
 import AboutSection from "@/components/AboutSection";
 import ContactSection from "@/components/ContactSection";
@@ -10,7 +9,7 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import { useEffect } from "react";
 
 const Index = () => {
-  // Coming back from an artwork page via "/#portfolio": scroll to that section.
+  // Coming back from an artwork page via "/#works": scroll to that section.
   useEffect(() => {
     if (window.location.hash) {
       const el = document.querySelector(window.location.hash);
@@ -20,13 +19,17 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:bg-background focus:px-4 focus:py-2">
+        Skip to content
+      </a>
       <Navbar />
-      <HeroSection />
-      <DashboardStats />
-      <PortfolioGallery />
-      <HowToBuy />
-      <AboutSection />
-      <ContactSection />
+      <main id="main">
+        <HeroSection />
+        <PortfolioGallery />
+        <AboutSection />
+        <HowToBuy />
+        <ContactSection />
+      </main>
       <Footer />
       <WhatsAppButton />
     </div>

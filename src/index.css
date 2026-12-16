@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Hanken+Grotesk:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,44 +6,46 @@
 
 @layer base {
   :root {
-    --background: 40 20% 97%;
-    --foreground: 30 10% 12%;
+    /* Charcoal on paper — Neelu Kanwaria */
+    --background: 50 13% 92%;      /* paper  #EEEDE8 */
+    --foreground: 40 4% 14%;       /* graphite #262523 */
 
-    --card: 40 25% 95%;
-    --card-foreground: 30 10% 12%;
+    --card: 0 0% 100%;             /* mat */
+    --card-foreground: 40 4% 14%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 40 4% 14%;
 
-    --popover: 40 20% 97%;
-    --popover-foreground: 30 10% 12%;
+    --primary: 229 51% 34%;        /* indigo #2A3B82 — actions only */
+    --primary-foreground: 0 0% 100%;
 
-    --primary: 24 70% 45%;
-    --primary-foreground: 40 20% 97%;
+    --secondary: 48 10% 87%;
+    --secondary-foreground: 40 4% 14%;
 
-    --secondary: 35 30% 88%;
-    --secondary-foreground: 30 10% 20%;
+    --muted: 48 10% 88%;
+    --muted-foreground: 40 4% 40%; /* smudge #6B6862 */
 
-    --muted: 35 15% 92%;
-    --muted-foreground: 30 8% 50%;
+    --accent: 229 51% 34%;
+    --accent-foreground: 0 0% 100%;
 
-    --accent: 18 60% 50%;
-    --accent-foreground: 40 20% 97%;
+    --destructive: 4 72% 41%;
+    --destructive-foreground: 0 0% 100%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --border: 47 10% 83%;          /* hairline #D8D6CF */
+    --input: 47 10% 78%;
+    --ring: 229 51% 34%;
 
-    --border: 35 20% 87%;
-    --input: 35 20% 87%;
-    --ring: 24 70% 45%;
+    --radius: 2px;
 
-    --radius: 0.5rem;
+    --red-dot: 4 72% 41%;          /* the gallery "sold" sticker */
 
-    --gallery-warm: 35 40% 92%;
-    --gallery-cream: 40 30% 96%;
-    --gallery-gold: 38 65% 55%;
-    --gallery-charcoal: 30 10% 20%;
-    --gallery-terracotta: 18 55% 48%;
+    --gallery-warm: 48 10% 87%;
+    --gallery-cream: 50 13% 92%;
+    --gallery-gold: 40 60% 50%;
+    --gallery-charcoal: 40 4% 14%;
+    --gallery-terracotta: 4 72% 41%;
     --gallery-sage: 140 15% 70%;
-    --gallery-sold: 0 55% 50%;
-    --gallery-available: 140 40% 42%;
+    --gallery-sold: 4 72% 41%;
+    --gallery-available: 150 35% 32%;
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -91,39 +93,89 @@
     @apply border-border;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     @apply bg-background text-foreground font-body antialiased;
+    font-size: 1rem;
+    line-height: 1.6;
   }
 
   h1, h2, h3, h4, h5, h6 {
     @apply font-display;
+    font-weight: 400;
+  }
+
+  /* Libre Caslon: the Display cut for large headings only (48px+),
+     the sturdier Text cut for everything else. */
+  .font-hero {
+    font-family: "Libre Caslon Display", "Libre Caslon Text", Georgia, serif;
+    font-weight: 400;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
 }
 
 @layer components {
-  .gallery-badge-available {
-    @apply bg-gallery-available text-background text-xs font-body font-medium px-3 py-1 rounded-full;
+  /* An artwork hung on the wall: white mat, soft drop shadow, never cropped. */
+  .mat {
+    @apply bg-card p-[6%];
+    box-shadow:
+      0 1px 1px hsl(40 10% 20% / 0.06),
+      0 6px 14px -6px hsl(40 10% 20% / 0.18),
+      0 24px 40px -24px hsl(40 10% 20% / 0.22);
   }
 
-  .gallery-badge-reserved {
-    @apply bg-gallery-gold text-foreground text-xs font-body font-medium px-3 py-1 rounded-full;
+  .mat img {
+    @apply block w-full h-auto bg-[hsl(48_10%_94%)] transition-opacity duration-500;
   }
 
-  .gallery-badge-sold {
-    @apply bg-gallery-sold text-background text-xs font-body font-medium px-3 py-1 rounded-full;
+  /* Museum wall label */
+  .wall-label-title {
+    @apply font-display italic text-[1.05rem] leading-snug text-foreground;
+  }
+  .wall-label-meta {
+    @apply font-body text-sm text-muted-foreground leading-relaxed;
   }
 
-  .gallery-stat-card {
-    @apply bg-card rounded-xl p-6 border border-border shadow-sm;
+  .red-dot {
+    @apply inline-block w-2.5 h-2.5 rounded-full bg-[hsl(var(--red-dot))] align-middle;
+  }
+  .red-ring {
+    @apply inline-block w-2.5 h-2.5 rounded-full border-2 border-[hsl(var(--red-dot))] align-middle;
   }
 
-  .masonry-item {
-    @apply break-inside-avoid mb-5 rounded-lg overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 cursor-pointer;
+  .btn-ink {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 whitespace-nowrap bg-primary text-primary-foreground font-body text-[0.95rem] font-medium transition-colors hover:bg-primary/90 disabled:opacity-60;
   }
+  .btn-line {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 whitespace-nowrap border border-foreground/80 text-foreground font-body text-[0.95rem] font-medium transition-colors hover:bg-foreground hover:text-background;
+  }
+  .link-quiet {
+    @apply underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground;
+  }
+  .field {
+    @apply w-full bg-transparent border-0 border-b border-input px-0 py-3 font-body text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground transition-colors;
+  }
+
+  /* legacy names still used by the studio page */
+  .gallery-badge-available { @apply bg-gallery-available text-white text-xs font-body font-medium px-3 py-1 rounded-full; }
+  .gallery-badge-reserved { @apply bg-gallery-gold text-foreground text-xs font-body font-medium px-3 py-1 rounded-full; }
+  .gallery-badge-sold { @apply bg-gallery-sold text-white text-xs font-body font-medium px-3 py-1 rounded-full; }
 }
 
-@layer utilities {
-  .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent;
-  }
+@keyframes settle {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
 }
+.settle { animation: settle 1.1s cubic-bezier(.2,.7,.2,1) both; }

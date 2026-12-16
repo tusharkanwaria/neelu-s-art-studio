@@ -1,33 +1,31 @@
-import { Image, Send, IndianRupee, Truck } from "lucide-react";
-
+// A real sequence, so numbered.
 const steps = [
-  { icon: Image, title: "Choose", text: "Pick an available artwork from the collection." },
-  { icon: Send, title: "Request", text: "Tap “Request to buy” and leave your name and number. No payment needed yet." },
-  { icon: IndianRupee, title: "Pay", text: "Neelu confirms with you personally. Pay safely by UPI." },
-  { icon: Truck, title: "Receive", text: "Your original artwork is packed with care and delivered." },
+  ["Choose a work", "Open any available piece to see its size, medium and price."],
+  ["Send a request", "Leave your name and number. Nothing is charged at this point."],
+  ["Talk to Neelu", "She confirms the work, delivery and any framing with you directly."],
+  ["Pay and receive", "Pay by UPI once you have agreed. The original is packed by hand and sent to you."],
 ];
 
 const HowToBuy = () => (
-  <section id="buy" className="py-16 md:py-20 bg-secondary/30">
-    <div className="container mx-auto px-4">
-      <div className="text-center mb-10">
-        <p className="font-body text-sm uppercase tracking-[0.3em] text-muted-foreground mb-2">Collect</p>
-        <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground">How to Buy</h2>
+  <section id="buying" className="py-20 md:py-28 border-t border-border scroll-mt-16">
+    <div className="container grid md:grid-cols-12 gap-12 md:gap-10">
+      <div className="md:col-span-4">
+        <h2 className="font-hero text-5xl md:text-6xl">Buying a work</h2>
+        <p className="mt-6 font-body text-lg text-foreground/80 max-w-sm">
+          Every piece is an original, sold directly by the artist. There is no checkout to rush through.
+        </p>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 max-w-5xl mx-auto">
-        {steps.map((s, i) => (
-          <div key={s.title} className="gallery-stat-card">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-body font-semibold">
-                {i + 1}
-              </span>
-              <s.icon size={20} className="text-primary" />
+      <ol className="md:col-span-7 md:col-start-6 divide-y divide-border border-y border-border">
+        {steps.map(([title, text], i) => (
+          <li key={title} className="grid grid-cols-[3rem_1fr] gap-4 py-7">
+            <span className="font-display text-xl text-muted-foreground tabular-nums">{i + 1}</span>
+            <div>
+              <h3 className="font-display text-2xl">{title}</h3>
+              <p className="mt-1.5 font-body text-base text-foreground/75">{text}</p>
             </div>
-            <p className="font-display text-lg font-semibold">{s.title}</p>
-            <p className="font-body text-sm text-muted-foreground mt-1">{s.text}</p>
-          </div>
+          </li>
         ))}
-      </div>
+      </ol>
     </div>
   </section>
 );
