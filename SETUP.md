@@ -23,18 +23,27 @@ Supabase's built-in email only sends 2 emails an hour, so connect a free sender:
 2. Resend → **SMTP** → copy host `smtp.resend.com`, port `465`, user `resend`, and an API key as the password.
 3. Supabase → **Authentication → Emails → SMTP Settings** → enable custom SMTP → paste those → sender e.g. `studio@yourdomain.com`.
 
-## 3. Put the website online
+## 3. Put the website online at kanwaria.in (Cloudflare Pages, free)
 
-**Option A: GitHub Pages (free; already set up in this repo).**
-1. GitHub repo → **Settings → Pages** → Source: **Deploy from a branch** → Branch: **gh-pages**, folder **/ (root)** → Save.
-2. Repo → **Settings → Secrets and variables → Actions** → add these repository secrets:
-   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ADMIN_EMAIL`, `VITE_STUDIO_PATH` (pick something unguessable, e.g. `k7m2-atelier`).
-3. Every push to `main` rebuilds the site (`.github/workflows/deploy-pages.yml`). To rebuild by hand: **Actions → Deploy to GitHub Pages → Run workflow**.
-4. The site is at `https://tusharkanwaria.github.io/neelu-s-art-studio/` and her studio at `…/neelu-s-art-studio/<VITE_STUDIO_PATH>`.
+**a. Move the domain's DNS to Cloudflare** (the domain stays registered at GoDaddy).
+1. Sign up at https://dash.cloudflare.com → **Add a domain** → `kanwaria.in` → **Free** plan. Cloudflare copies your existing DNS records; if you use email on this domain, check the MX records are there.
+2. Cloudflare shows two nameservers (like `xxx.ns.cloudflare.com`).
+3. GoDaddy → **My Products** → `kanwaria.in` → **DNS** → **Nameservers** → **Change nameservers** → *I'll use my own nameservers* → paste both → Save. (If DNSSEC is on at GoDaddy, turn it off first.)
+4. Wait until Cloudflare says the domain is **Active** (usually under an hour, at most a day).
 
-Without the secrets the site runs in preview mode with sample works.
+**b. Create the site.**
+1. Cloudflare → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → choose `tusharkanwaria/neelu-s-art-studio`.
+2. Production branch: `main`. Framework preset: **Vite** (or None). Build command: `npm run build`. Output directory: `dist`.
+3. Environment variables (Production): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ADMIN_EMAIL`, `VITE_STUDIO_PATH`. Leave them out for now to see the sample preview; add them later and click **Retry deployment**.
+4. Save and Deploy. You get a `….pages.dev` address within a couple of minutes.
 
-**Option B: Vercel or Netlify (free; gives a custom domain easily and sends the security headers in `vercel.json` / `public/_headers`).** Import the repo and add the same four variables (without the `VITE_BASE` setting). Build command `npm run build`, output `dist`.
+**c. Attach kanwaria.in.**
+1. Pages project → **Custom domains** → **Set up a custom domain** → `kanwaria.in` → Activate. Repeat for `www.kanwaria.in`.
+2. Cloudflare adds the DNS records and the HTTPS certificate by itself.
+
+Every push to `main` now redeploys the site. Security headers and page links come from `public/_headers` and `public/_redirects`. Her studio lives at `https://kanwaria.in/<VITE_STUDIO_PATH>`.
+
+(Alternatives: GitHub Pages via `.github/workflows/deploy-pages.yml`, or Netlify with the same build settings.)
 
 ## 4. Fill in her details
 `src/config/site.ts`: phone/WhatsApp, email, location, Instagram, **UPI ID** (enables "Pay by UPI" + QR code), reply time, delivery text, her real returns policy, and whether she gives a certificate of authenticity. Only promise what she really offers. Replace `src/assets/artist-portrait.jpg` with a real photo of her.
@@ -49,8 +58,8 @@ This adds two things: her latest Instagram posts on the homepage, and an **"Also
    ```bash
    supabase functions deploy instagram --no-verify-jwt
    supabase secrets set INSTAGRAM_ACCESS_TOKEN='<token>' \
-     SITE_URL='https://tusharkanwaria.github.io/neelu-s-art-studio' \
-     ALLOWED_ORIGINS='https://tusharkanwaria.github.io'
+     SITE_URL='https://kanwaria.in' \
+     ALLOWED_ORIGINS='https://kanwaria.in,https://www.kanwaria.in'
    ```
    (`--no-verify-jwt` is intentional: the feed is public, and posting checks her login inside the function.)
 
