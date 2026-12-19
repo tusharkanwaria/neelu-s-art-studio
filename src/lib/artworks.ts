@@ -263,16 +263,25 @@ export const fetchArtworks = async (): Promise<Artwork[]> => {
   return rows.length ? rows : CATALOGUE;
 };
 
-/** Copies the bundled works into the database (run once from the studio). */
-export const importCatalogue = async (onStep?: (done: number, total: number) => void) => {
+const titleKey = (t: string) => t.trim().toLowerCase();
+
+/** Bundled works that are not in the database yet (matched by title). */
+export const missingFromCatalogue = (rows: Artwork[]) =>
+  CATALOGUE.filter((c) => !rows.some((r) => titleKey(r.title) === titleKey(c.title)));
+
+/**
+ * Copies the given bundled works into the database (run from the studio).
+ * Safe to run again after a failure: pass only the ones still missing.
+ */
+export const importCatalogue = async (list: Artwork[], onStep?: (done: number, total: number) => void) => {
   // Oldest first so the gallery (newest first) keeps the catalogue order.
-  const list = [...CATALOGUE].reverse();
-  for (let i = 0; i < list.length; i++) {
-    const { id: _id, image_url, image_sm_url: _sm, image_w: _w, image_h: _h, ...fields } = list[i];
+  const ordered = [...list].reverse();
+  for (let i = 0; i < ordered.length; i++) {
+    const { id: _id, image_url, image_sm_url: _sm, image_w: _w, image_h: _h, ...fields } = ordered[i];
     const blob = await (await fetch(image_url)).blob();
     const img = await uploadImage(new File([blob], `${_id}.jpg`, { type: "image/jpeg" }));
     await createArtwork({ ...fields, ...img, year: fields.year ?? null });
-    onStep?.(i + 1, list.length);
+    onStep?.(i + 1, ordered.length);
   }
 };
 
@@ -368,8 +377,7 @@ export const fetchArtwork = async (id: string): Promise<Artwork | null> => {
     if (!isConfigured || !bundled) return bundled;
     // Old links to a bundled work keep working after she imports it into the studio.
     const rows = await fetchStudioArtworks().catch(() => [] as Artwork[]);
-    const key = (t: string) => t.trim().toLowerCase();
-    return rows.find((r) => key(r.title) === key(bundled.title)) ?? (rows.length ? null : bundled);
+    return rows.find((r) => titleKey(r.title) === titleKey(bundled.title)) ?? (rows.length ? null : bundled);
   }
   if (!isConfigured) return null;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;

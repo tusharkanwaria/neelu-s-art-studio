@@ -226,7 +226,7 @@ const HeroSection = () => {
                 )}
               </div>
 
-              <div className="mt-5 flex items-start justify-between gap-6">
+              <div className="mt-3 sm:mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
                 <div
                   key={current.id}
                   className="animate-in fade-in slide-in-from-bottom-1 duration-700 min-h-[5.5rem] min-w-0"
@@ -235,8 +235,8 @@ const HeroSection = () => {
                   <WallLabel art={current} />
                 </div>
                 {n > 1 && (
-                  <div className="flex items-center gap-1 shrink-0 -mr-2">
-                    <span className="font-body text-sm tabular-nums text-muted-foreground mr-2">
+                  <div className="flex items-center justify-between sm:justify-end gap-1 shrink-0 -mx-2 sm:mx-0 sm:-mr-2">
+                    <span className="font-body text-sm tabular-nums text-muted-foreground px-2 sm:px-0 sm:mr-2 mr-auto">
                       {(top % n) + 1} / {n}
                     </span>
                     {!reduced && (
@@ -244,7 +244,6 @@ const HeroSection = () => {
                         onClick={() => setStopped((v) => !v)}
                         className="p-2 text-foreground/70 hover:text-foreground"
                         aria-label={stopped ? "Play the slideshow" : "Pause the slideshow"}
-                        aria-pressed={stopped}
                       >
                         {stopped ? <Play size={16} strokeWidth={1.5} /> : <Pause size={16} strokeWidth={1.5} />}
                       </button>
