@@ -283,3 +283,18 @@
     opacity: 1 !important; transform: none !important; clip-path: none !important; animation: none !important;
   }
 }
+
+/* Opening a painting: its frame travels to the painting's page */
+::view-transition-group(art-frame) {
+  animation-duration: 0.65s;
+  animation-timing-function: cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+::view-transition-old(art-frame),
+::view-transition-new(art-frame) {
+  height: 100%;
+  object-fit: contain;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+}

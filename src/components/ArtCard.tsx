@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useOpenArtwork } from "@/lib/transition";
 import { Artwork, formatPrice, formatSize, imgSrcSet } from "@/lib/artworks";
 
 /** A matted artwork with its museum-style wall label underneath. */
@@ -61,8 +62,14 @@ export const ArtImage = ({
   );
 };
 
-const ArtCard = ({ art, eager = false }: { art: Artwork; eager?: boolean }) => (
-  <Link to={`/art/${art.id}`} className="group block break-inside-avoid mb-10 md:mb-16">
+const ArtCard = ({ art, eager = false }: { art: Artwork; eager?: boolean }) => {
+  const open = useOpenArtwork();
+  return (
+  <Link
+    to={`/art/${art.id}`}
+    onClick={(e) => open(e, `/art/${art.id}`, e.currentTarget.querySelector<HTMLElement>(".mat"))}
+    className="group block break-inside-avoid mb-10 md:mb-16"
+  >
     <div className="mat transition-transform duration-500 ease-out group-hover:-translate-y-1">
       <ArtImage art={art} eager={eager} />
     </div>
@@ -70,6 +77,7 @@ const ArtCard = ({ art, eager = false }: { art: Artwork; eager?: boolean }) => (
       <WallLabel art={art} />
     </div>
   </Link>
-);
+  );
+};
 
 export default ArtCard;

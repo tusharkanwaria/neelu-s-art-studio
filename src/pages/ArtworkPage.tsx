@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { isOpeningArtwork, markArtReady } from "@/lib/transition";
+import type { Artwork } from "@/lib/artworks";
 import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -20,7 +22,14 @@ const Row = ({ term, children }: { term: string; children: React.ReactNode }) =>
 
 const ArtworkPage = () => {
   const { id = "" } = useParams();
-  const { data: art, isLoading, isError, refetch } = useQuery({ queryKey: ["artwork", id], queryFn: () => fetchArtwork(id) });
+  const qc = useQueryClient();
+  const { data: art, isLoading, isError, refetch } = useQuery({
+    queryKey: ["artwork", id],
+    queryFn: () => fetchArtwork(id),
+    // Arriving from the gallery: show what we already know at once.
+    initialData: () => qc.getQueryData<Artwork[]>(["artworks"])?.find((a) => a.id === id),
+    initialDataUpdatedAt: 0,
+  });
   const { data: all = [] } = useArtworks();
   const [viewing, setViewing] = useState(false);
   const closeViewer = useCallback(() => setViewing(false), []);
@@ -32,10 +41,15 @@ const ArtworkPage = () => {
   const buyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
     setSent(false);
     setViewing(false);
   }, [id]);
+
+  // Tell a running page transition that the new frame is in place.
+  useEffect(() => {
+    if (art) markArtReady();
+  }, [art]);
 
   // Structured data so search engines understand the page is an original artwork.
   useEffect(() => {
@@ -150,7 +164,12 @@ const ArtworkPage = () => {
             <div className="mt-8 md:mt-12 grid md:grid-cols-12 gap-10 lg:gap-16 items-start">
               <div className="md:col-span-6 lg:col-span-7">
                 <button onClick={() => setViewing(true)} className="group block w-full text-left" aria-label="View full screen">
-                  <div className="mat settle w-fit max-w-full mx-auto lg:mx-0">
+                  <div
+                    key={art.id}
+                    data-vt-frame
+                    style={{ viewTransitionName: "art-frame" }}
+                    className={`mat ${isOpeningArtwork() ? "" : "settle"} w-fit max-w-full mx-auto lg:mx-0`}
+                  >
                     <ArtImage art={art} eager sizes="(min-width: 768px) 55vw, 95vw" className="!w-auto max-h-[72vh]" />
                   </div>
                   <span className="mt-3 inline-flex items-center gap-2 font-body text-sm text-muted-foreground group-hover:text-foreground">

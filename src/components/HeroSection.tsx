@@ -5,6 +5,7 @@ import { useArtworks } from "@/hooks/use-artworks";
 import { WallLabel } from "@/components/ArtCard";
 import { imgSrcSet } from "@/lib/artworks";
 import { useReducedMotion } from "@/lib/motion";
+import { useOpenArtwork } from "@/lib/transition";
 
 const HOLD_MS = 3600; // how long each painting stays on top of the deck
 const LEAVE_MS = 1000; // the toss to the back
@@ -43,6 +44,7 @@ const HeroSection = () => {
   const [leaving, setLeaving] = useState<string | null>(null);
   const [dealt, setDealt] = useState(true);
   const [hover, setHover] = useState(false);
+  const open = useOpenArtwork();
   const [hidden, setHidden] = useState(false);
   const paused = hover || hidden;
 
@@ -180,6 +182,7 @@ const HeroSection = () => {
                       aria-hidden={!isTop}
                       aria-label={isTop ? `${art.title}, open` : undefined}
                       draggable={false}
+                      onClick={(e) => open(e, `/art/${art.id}`, e.currentTarget)}
                       data-depth={depth}
                       className={`deck-card ${isLeaving ? "is-leaving" : ""} ${dealt && !reduced ? "is-dealt" : ""} ${
                         isTop ? "" : "pointer-events-none"

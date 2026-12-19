@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useArtworks } from "@/hooks/use-artworks";
+import { useOpenArtwork } from "@/lib/transition";
 import { formatPrice, formatSize, imgSrcSet } from "@/lib/artworks";
 import { SoldMark } from "@/components/ArtCard";
 import { RevealHeading } from "@/components/Reveal";
@@ -23,6 +24,7 @@ const VoyageSection = () => {
   const items = useRef<(HTMLElement | null)[]>([]);
   const [travel, setTravel] = useState(0);
   const [active, setActive] = useState(0);
+  const open = useOpenArtwork();
 
   // How far the wall has to slide = its width minus the screen width.
   useLayoutEffect(() => {
@@ -118,6 +120,7 @@ const VoyageSection = () => {
             <Link
               key={art.id}
               to={`/art/${art.id}`}
+              onClick={(e) => open(e, `/art/${art.id}`, e.currentTarget.querySelector<HTMLElement>(".mat"))}
               className={`group shrink-0 block ${pinned ? (i % 2 ? "translate-y-[3vh]" : "-translate-y-[3vh]") : "snap-center"}`}
             >
               <div ref={(el) => (items.current[i] = el)} className="voyage-item" style={{ transformOrigin: "50% 60%" }}>
