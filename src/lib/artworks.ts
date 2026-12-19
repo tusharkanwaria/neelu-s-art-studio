@@ -363,7 +363,15 @@ export const uploadImage = async (file: File) => {
 };
 
 export const fetchArtwork = async (id: string): Promise<Artwork | null> => {
-  if (!isConfigured || isCatalogue(id)) return CATALOGUE.find((a) => a.id === id) ?? null;
+  if (isCatalogue(id)) {
+    const bundled = CATALOGUE.find((a) => a.id === id) ?? null;
+    if (!isConfigured || !bundled) return bundled;
+    // Old links to a bundled work keep working after she imports it into the studio.
+    const rows = await fetchStudioArtworks().catch(() => [] as Artwork[]);
+    const key = (t: string) => t.trim().toLowerCase();
+    return rows.find((r) => key(r.title) === key(bundled.title)) ?? (rows.length ? null : bundled);
+  }
+  if (!isConfigured) return null;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const res = await fetch(`${SB_URL}/rest/v1/artworks?select=*&id=eq.${id}`, { headers: headers() });
   if (!res.ok) throw new Error("Could not load artwork");

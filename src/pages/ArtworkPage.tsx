@@ -26,8 +26,9 @@ const ArtworkPage = () => {
   const closeViewer = useCallback(() => setViewing(false), []);
   const [copied, setCopied] = useState(false);
   const [sent, setSent] = useState(false);
-  const enquiry = !isConfigured || isCatalogue(id);
+
   const [formVisible, setFormVisible] = useState(false);
+  const enquiry = !isConfigured || isCatalogue(art?.id ?? id);
   const buyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -35,6 +36,30 @@ const ArtworkPage = () => {
     setSent(false);
     setViewing(false);
   }, [id]);
+
+  // Structured data so search engines understand the page is an original artwork.
+  useEffect(() => {
+    if (!art) return;
+    const el = document.createElement("script");
+    el.type = "application/ld+json";
+    const abs = (u: string) => new URL(u, window.location.origin).href;
+    el.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "VisualArtwork",
+      name: art.title,
+      image: abs(art.image_url),
+      artMedium: art.medium || undefined,
+      artform: "Painting",
+      dateCreated: art.year ? String(art.year) : undefined,
+      height: art.height_cm ? { "@type": "Distance", name: `${art.height_cm} cm` } : undefined,
+      width: art.width_cm ? { "@type": "Distance", name: `${art.width_cm} cm` } : undefined,
+      description: art.description || undefined,
+      creator: { "@type": "Person", name: "Neelu Kanwaria", url: window.location.origin },
+      url: window.location.href,
+    });
+    document.head.appendChild(el);
+    return () => el.remove();
+  }, [art]);
 
   useEffect(() => {
     if (art) document.title = `${art.title} by Neelu Kanwaria`;
@@ -52,10 +77,10 @@ const ArtworkPage = () => {
   // Neighbours in the gallery order, for stepping through the works.
   const navigate = useNavigate();
   const [prevArt, nextArt] = useMemo(() => {
-    const i = all.findIndex((a) => a.id === id);
+    const i = all.findIndex((a) => a.id === (art?.id ?? id));
     if (i < 0 || all.length < 2) return [null, null];
     return [all[(i - 1 + all.length) % all.length], all[(i + 1) % all.length]];
-  }, [all, id]);
+  }, [all, id, art]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (viewing || e.metaKey || e.ctrlKey || e.altKey) return;

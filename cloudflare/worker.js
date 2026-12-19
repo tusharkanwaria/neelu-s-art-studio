@@ -17,6 +17,8 @@ const TYPES = {
   ico: "image/x-icon",
   txt: "text/plain; charset=utf-8",
   json: "application/json",
+  xml: "application/xml; charset=utf-8",
+  pdf: "application/pdf",
   woff2: "font/woff2",
 };
 
@@ -70,6 +72,11 @@ export default {
     const servedExt = served.split(".").pop().toLowerCase();
     const headers = new Headers(SECURITY);
     headers.set("Content-Type", TYPES[servedExt] || "application/octet-stream");
+    // Browsers' built-in PDF viewer is refused by object-src 'none', so the CV gets no CSP.
+    if (servedExt === "pdf") {
+      headers.delete("Content-Security-Policy");
+      headers.set("Content-Disposition", 'inline; filename="' + served.split("/").pop() + '"');
+    }
     headers.set(
       "Cache-Control",
       served.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "public, max-age=0, must-revalidate",
