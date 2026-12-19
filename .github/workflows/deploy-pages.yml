@@ -1,8 +1,7 @@
 # Builds the site and publishes it to the gh-pages branch, which GitHub Pages serves.
 # One-time setting: Settings -> Pages -> Source: "Deploy from a branch" -> gh-pages / (root).
-# Optional repository secrets (Settings -> Secrets and variables -> Actions) switch the
-# preview to the real database: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY,
-# VITE_ADMIN_EMAIL, VITE_STUDIO_PATH. Without them the site shows sample works.
+# Public Supabase settings live in .env.production. Repository secret VITE_STUDIO_PATH
+# (Settings -> Secrets and variables -> Actions) holds the studio's private address.
 name: Deploy site (kanwaria.in + GitHub Pages)
 
 on:
@@ -32,27 +31,24 @@ jobs:
       - run: npm run build:pages
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_ADMIN_EMAIL: ${{ secrets.VITE_ADMIN_EMAIL }}
           VITE_STUDIO_PATH: ${{ secrets.VITE_STUDIO_PATH }}
+      # kanwaria.in: the public Supabase settings come from .env.production. The studio's
+      # private address must be in the VITE_STUDIO_PATH secret; without it the live site
+      # is left untouched (so a merge can never move or expose her studio page).
       - name: Build for kanwaria.in (served by the Cloudflare Worker in cloudflare/worker.js)
-        run: |
-          mv dist dist-pages
-          npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_ADMIN_EMAIL: ${{ secrets.VITE_ADMIN_EMAIL }}
           VITE_STUDIO_PATH: ${{ secrets.VITE_STUDIO_PATH }}
-      - name: Publish dist/ to the site branch (kanwaria.in)
         run: |
-          cd dist
+          if [ -z "$VITE_STUDIO_PATH" ]; then echo "VITE_STUDIO_PATH secret not set: kanwaria.in left as it is."; exit 0; fi
+          npx vite build --outDir dist-site
+      - name: Publish to the site branch (kanwaria.in)
+        run: |
+          if [ ! -f dist-site/index.html ]; then exit 0; fi
+          cd dist-site
           git init -q -b site
           git add -A
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Site ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" site
-          cd .. && rm -rf dist && mv dist-pages dist
       - name: Publish dist/ to the gh-pages branch
         run: |
           cd dist
