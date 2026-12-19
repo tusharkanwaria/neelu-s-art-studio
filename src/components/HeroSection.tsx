@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useArtworks } from "@/hooks/use-artworks";
 import { WallLabel } from "@/components/ArtCard";
+import { imgSrcSet } from "@/lib/artworks";
 import { useReducedMotion } from "@/lib/motion";
 
 const HOLD_MS = 3600; // how long each painting stays on top of the deck
@@ -196,6 +197,8 @@ const HeroSection = () => {
                     >
                       <img
                         src={art.image_url}
+                        srcSet={imgSrcSet(art)}
+                        sizes="(min-width: 768px) 380px, 66vw"
                         alt={isTop ? art.title : ""}
                         width={art.image_w ?? undefined}
                         height={art.image_h ?? undefined}

@@ -21,6 +21,7 @@ import {
   CATALOGUE,
   fetchStudioArtworks,
   importCatalogue,
+  removeImage,
   deleteArtwork,
   formatPrice,
   hasSession,
@@ -238,6 +239,8 @@ const ArtworkForm = ({
       let id = art?.id ?? savedId;
       if (id) {
         await updateArtwork(id, img ? { ...fields, ...img } : fields);
+        // The old photo is no longer used once a new one is saved.
+        if (img && art?.image_path && art.image_path !== img.image_path) void removeImage(art.image_path);
       } else {
         id = (await createArtwork({ ...fields, ...img! })).id;
         setSavedId(id);
@@ -558,7 +561,7 @@ const ImportCatalogue = () => {
       </p>
       <div className="flex justify-center gap-2" aria-hidden="true">
         {CATALOGUE.slice(0, 5).map((a) => (
-          <img key={a.id} src={a.image_url} alt="" className="w-12 h-12 object-cover rounded" />
+          <img key={a.id} src={a.image_sm_url ?? a.image_url} alt="" className="w-12 h-12 object-cover rounded" />
         ))}
       </div>
       {error && <p className="text-xl text-destructive">{error}</p>}
@@ -837,7 +840,7 @@ const Studio = () => {
                     className="text-left rounded-lg overflow-hidden border-2 border-border bg-card"
                   >
                     <img
-                      src={a.image_url}
+                      src={a.image_sm_url ?? a.image_url}
                       alt={a.title}
                       className="w-full aspect-square object-cover"
                       loading="lazy"

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Artwork, formatPrice, formatSize } from "@/lib/artworks";
+import { Artwork, formatPrice, formatSize, imgSrcSet } from "@/lib/artworks";
 
 /** A matted artwork with its museum-style wall label underneath. */
 export const SoldMark = ({ status, large = false }: { status: Artwork["status"]; large?: boolean }) =>
@@ -29,11 +29,23 @@ export const WallLabel = ({ art, large = false }: { art: Artwork; large?: boolea
 );
 
 /** Artwork image that reserves its space (no jumping) and fades in when loaded. */
-export const ArtImage = ({ art, eager = false, className = "" }: { art: Artwork; eager?: boolean; className?: string }) => {
+export const ArtImage = ({
+  art,
+  eager = false,
+  className = "",
+  sizes = "(min-width: 1024px) 30vw, (min-width: 480px) 45vw, 90vw",
+}: {
+  art: Artwork;
+  eager?: boolean;
+  className?: string;
+  sizes?: string;
+}) => {
   const [loaded, setLoaded] = useState(false);
   return (
     <img
       src={art.image_url}
+      srcSet={imgSrcSet(art)}
+      sizes={imgSrcSet(art) ? sizes : undefined}
       alt={art.title}
       width={art.image_w ?? undefined}
       height={art.image_h ?? undefined}

@@ -1,12 +1,19 @@
 // Tiny Supabase client built on fetch (no extra dependency).
 // Needs VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY and VITE_ADMIN_EMAIL in the environment.
 import imgThreads from "@/assets/works/threads.jpg";
+import imgThreadsSm from "@/assets/works/threads-sm.jpg";
 import imgFaces54 from "@/assets/works/faces-54.jpg";
+import imgFaces54Sm from "@/assets/works/faces-54-sm.jpg";
 import imgCrowd from "@/assets/works/crowd.jpg";
+import imgCrowdSm from "@/assets/works/crowd-sm.jpg";
 import imgHeadRed from "@/assets/works/head-red.jpg";
+import imgHeadRedSm from "@/assets/works/head-red-sm.jpg";
 import imgSixFaces from "@/assets/works/six-faces.jpg";
+import imgSixFacesSm from "@/assets/works/six-faces-sm.jpg";
 import imgHeadWhite from "@/assets/works/head-white.jpg";
+import imgHeadWhiteSm from "@/assets/works/head-white-sm.jpg";
 import imgHeadOchre from "@/assets/works/head-ochre.jpg";
+import imgHeadOchreSm from "@/assets/works/head-ochre-sm.jpg";
 
 export type ArtStatus = "available" | "reserved" | "sold";
 
@@ -26,6 +33,8 @@ export interface Artwork {
   price: number | null;
   status: ArtStatus;
   image_url: string;
+  /** ~1000px copy for phones and thumbnails; the full photo is image_url. */
+  image_sm_url?: string | null;
   image_path?: string | null;
   created_at?: string;
 }
@@ -61,19 +70,29 @@ const A3 = { height_cm: 42, width_cm: 29.7 };
 const r1 = (n?: number | null) => (n == null ? n : Math.round(n * 10) / 10);
 
 export const CATALOGUE: Artwork[] = ([
-  { id: "work-threads", title: "Threads", medium: "Charcoal on Paper", size: "", height_cm: 28 * IN, width_cm: 24 * IN, framing: "", description: "A field of tiny figures in white charcoal, crossed by coloured threads that meet at one dark centre.", price: null, status: "available", image_url: imgThreads, image_w: 1182, image_h: 1501 },
-  { id: "work-faces-54", title: "Fifty-Four Faces", medium: "Acrylic on Canvas", size: "", height_cm: 22 * IN, width_cm: 24 * IN, framing: "", description: "Fifty-four small faces, each in its own colour and its own mood, set in rows on a dark ground.", price: null, status: "available", image_url: imgFaces54, image_w: 1593, image_h: 1159 },
-  { id: "work-crowd", title: "The Crowd", medium: "Charcoal on Paper", size: "A3", ...A3, framing: "", description: "Faces pressed together inside one oval, lit out of a black ground.", price: null, status: "available", image_url: imgCrowd, image_w: 934, image_h: 1220 },
-  { id: "work-six-faces", title: "Six Faces", year: 2016, medium: "Acrylic on Paper", size: "", height_cm: 48 * IN, width_cm: 24 * IN, framing: "Framed", description: "Six faces drifting through layers of green, rose and ochre.", price: null, status: "available", image_url: imgSixFaces, image_w: 690, image_h: 1276 },
-  { id: "work-head-red", title: "Head in Red", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A head built from palette-knife strokes of red, black and white.", price: null, status: "available", image_url: imgHeadRed, image_w: 1114, image_h: 1600 },
-  { id: "work-head-white", title: "Head in White", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A single head in thick black and white paint, turned away into light.", price: null, status: "available", image_url: imgHeadWhite, image_w: 608, image_h: 1080 },
-  { id: "work-head-ochre", title: "Ochre Head", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A quiet ochre face framed by a dark sweep of hair.", price: null, status: "available", image_url: imgHeadOchre, image_w: 770, image_h: 1080 },
+  { id: "work-threads", title: "Threads", medium: "Charcoal on Paper", size: "", height_cm: 28 * IN, width_cm: 24 * IN, framing: "", description: "A field of tiny figures in white charcoal, crossed by coloured threads that meet at one dark centre.", price: null, status: "available", image_url: imgThreads, image_sm_url: imgThreadsSm, image_w: 1182, image_h: 1501 },
+  { id: "work-faces-54", title: "Fifty-Four Faces", medium: "Acrylic on Canvas", size: "", height_cm: 22 * IN, width_cm: 24 * IN, framing: "", description: "Fifty-four small faces, each in its own colour and its own mood, set in rows on a dark ground.", price: null, status: "available", image_url: imgFaces54, image_sm_url: imgFaces54Sm, image_w: 1593, image_h: 1159 },
+  { id: "work-crowd", title: "The Crowd", medium: "Charcoal on Paper", size: "A3", ...A3, framing: "", description: "Faces pressed together inside one oval, lit out of a black ground.", price: null, status: "available", image_url: imgCrowd, image_sm_url: imgCrowdSm, image_w: 934, image_h: 1220 },
+  { id: "work-six-faces", title: "Six Faces", year: 2016, medium: "Acrylic on Paper", size: "", height_cm: 48 * IN, width_cm: 24 * IN, framing: "Framed", description: "Six faces drifting through layers of green, rose and ochre.", price: null, status: "available", image_url: imgSixFaces, image_sm_url: imgSixFacesSm, image_w: 690, image_h: 1276 },
+  { id: "work-head-red", title: "Head in Red", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A head built from palette-knife strokes of red, black and white.", price: null, status: "available", image_url: imgHeadRed, image_sm_url: imgHeadRedSm, image_w: 1114, image_h: 1600 },
+  { id: "work-head-white", title: "Head in White", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A single head in thick black and white paint, turned away into light.", price: null, status: "available", image_url: imgHeadWhite, image_sm_url: imgHeadWhiteSm, image_w: 608, image_h: 1080 },
+  { id: "work-head-ochre", title: "Ochre Head", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A quiet ochre face framed by a dark sweep of hair.", price: null, status: "available", image_url: imgHeadOchre, image_sm_url: imgHeadOchreSm, image_w: 770, image_h: 1080 },
 ] as Artwork[]).map((a) => ({ ...a, height_cm: r1(a.height_cm), width_cm: r1(a.width_cm) }));
 
 /** @deprecated kept for older imports */
 export const SAMPLE_ARTWORKS = CATALOGUE;
 
 export const isCatalogue = (id: string) => id.startsWith("work-");
+
+const SMALL_EDGE = 1000;
+
+/** srcset offering the small copy and the full photo, when both exist. */
+export const imgSrcSet = (a: Pick<Artwork, "image_url" | "image_sm_url" | "image_w" | "image_h">) => {
+  if (!a.image_sm_url || !a.image_w || !a.image_h) return undefined;
+  const s = SMALL_EDGE / Math.max(a.image_w, a.image_h);
+  if (s >= 1) return undefined;
+  return `${a.image_sm_url} ${Math.round(a.image_w * s)}w, ${a.image_url} ${a.image_w}w`;
+};
 
 export const FRAMING = ["Unframed", "Framed", "Stretched canvas, ready to hang"];
 
@@ -249,7 +268,7 @@ export const importCatalogue = async (onStep?: (done: number, total: number) => 
   // Oldest first so the gallery (newest first) keeps the catalogue order.
   const list = [...CATALOGUE].reverse();
   for (let i = 0; i < list.length; i++) {
-    const { id: _id, image_url, image_w: _w, image_h: _h, ...fields } = list[i];
+    const { id: _id, image_url, image_sm_url: _sm, image_w: _w, image_h: _h, ...fields } = list[i];
     const blob = await (await fetch(image_url)).blob();
     const img = await uploadImage(new File([blob], `${_id}.jpg`, { type: "image/jpeg" }));
     await createArtwork({ ...fields, ...img, year: fields.year ?? null });
@@ -284,21 +303,26 @@ export const deleteArtwork = async (art: Artwork) => {
     headers: headers(token),
   });
   if (!res.ok) throw new Error("Could not delete. Please try again.");
-  if (art.image_path) {
-    await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${art.image_path}`, {
-      method: "DELETE",
-      headers: headers(token),
-    }).catch(() => undefined);
-  }
+  if (art.image_path) await removeImage(art.image_path);
+};
+
+/** Deletes a photo and its small copy from storage (best effort). */
+export const removeImage = async (path: string) => {
+  const token = await getToken();
+  const small = path.replace(/\.jpg$/, "-sm.jpg");
+  await Promise.all(
+    [path, small].map((p) =>
+      fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${p}`, { method: "DELETE", headers: headers(token) }).catch(() => undefined),
+    ),
+  );
 };
 
 // Phone photos are huge — shrink to max 1600px JPEG before upload.
-const shrinkImage = (file: File): Promise<{ blob: Blob; w: number | null; h: number | null }> =>
+const shrinkImage = (file: File, max = 1600): Promise<{ blob: Blob; w: number | null; h: number | null }> =>
   new Promise((resolve) => {
     const img = new Image();
     const src = window.URL.createObjectURL(file);
     img.onload = () => {
-      const max = 1600;
       const scale = Math.min(1, max / Math.max(img.width, img.height));
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(img.width * scale);
@@ -317,15 +341,25 @@ const shrinkImage = (file: File): Promise<{ blob: Blob; w: number | null; h: num
 export const uploadImage = async (file: File) => {
   if (!file.type.startsWith("image/")) throw new Error("Please choose a photo.");
   const token = await getToken();
-  const { blob, w, h } = await shrinkImage(file);
+  const { blob, w, h } = await shrinkImage(file, 1600);
   const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-  const res = await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${path}`, {
-    method: "POST",
-    headers: { apikey: KEY!, Authorization: `Bearer ${token}`, "Content-Type": "image/jpeg" },
-    body: blob,
-  });
+  const put = (p: string, body: Blob) =>
+    fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${p}`, {
+      method: "POST",
+      headers: { apikey: KEY!, Authorization: `Bearer ${token}`, "Content-Type": "image/jpeg" },
+      body,
+    });
+  const res = await put(path, blob);
   if (!res.ok) throw new Error("Photo upload failed. Please try again.");
-  return { image_path: path, image_url: `${SB_URL}/storage/v1/object/public/${BUCKET}/${path}`, image_w: w, image_h: h };
+  const url = (p: string) => `${SB_URL}/storage/v1/object/public/${BUCKET}/${p}`;
+  // A lighter copy for phones; if it fails the full photo is used everywhere.
+  let image_sm_url: string | null = null;
+  if (w && h && Math.max(w, h) > SMALL_EDGE + 100) {
+    const small = await shrinkImage(file, SMALL_EDGE);
+    const smallPath = path.replace(/\.jpg$/, "-sm.jpg");
+    if ((await put(smallPath, small.blob).catch(() => null))?.ok) image_sm_url = url(smallPath);
+  }
+  return { image_path: path, image_url: url(path), image_sm_url, image_w: w, image_h: h };
 };
 
 export const fetchArtwork = async (id: string): Promise<Artwork | null> => {

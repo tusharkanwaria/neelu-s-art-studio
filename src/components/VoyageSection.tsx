@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useArtworks } from "@/hooks/use-artworks";
-import { formatPrice, formatSize } from "@/lib/artworks";
+import { formatPrice, formatSize, imgSrcSet } from "@/lib/artworks";
 import { SoldMark } from "@/components/ArtCard";
 import { RevealHeading } from "@/components/Reveal";
 import { clamp01, useMediaQuery, useReducedMotion, useScrollFrame } from "@/lib/motion";
@@ -124,6 +124,8 @@ const VoyageSection = () => {
               <div className="mat !p-3 md:!p-5 w-fit">
                 <img
                   src={art.image_url}
+                  srcSet={imgSrcSet(art)}
+                  sizes="(min-width: 768px) 42vw, 80vw"
                   alt={art.title}
                   loading="lazy"
                   decoding="async"

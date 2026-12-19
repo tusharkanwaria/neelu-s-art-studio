@@ -126,7 +126,7 @@ const ArtworkPage = () => {
               <div className="md:col-span-6 lg:col-span-7">
                 <button onClick={() => setViewing(true)} className="group block w-full text-left" aria-label="View full screen">
                   <div className="mat settle w-fit max-w-full mx-auto lg:mx-0">
-                    <ArtImage art={art} eager className="!w-auto max-h-[72vh]" />
+                    <ArtImage art={art} eager sizes="(min-width: 768px) 55vw, 95vw" className="!w-auto max-h-[72vh]" />
                   </div>
                   <span className="mt-3 inline-flex items-center gap-2 font-body text-sm text-muted-foreground group-hover:text-foreground">
                     <Maximize2 size={14} strokeWidth={1.5} /> View full screen

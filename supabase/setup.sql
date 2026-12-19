@@ -52,6 +52,8 @@ alter table public.artworks add column if not exists height_cm numeric(6,1) chec
 alter table public.artworks add column if not exists width_cm numeric(6,1) check (width_cm is null or width_cm between 1 and 1000);
 alter table public.artworks add column if not exists image_w integer check (image_w is null or image_w between 1 and 10000);
 alter table public.artworks add column if not exists image_h integer check (image_h is null or image_h between 1 and 10000);
+-- A smaller copy of the photo for phones and thumbnails (same bucket rule as image_url).
+alter table public.artworks add column if not exists image_sm_url text check (image_sm_url is null or image_sm_url ~ '^https?://[A-Za-z0-9.:-]+/storage/v1/object/public/artworks/[A-Za-z0-9._-]+$');
 alter table public.artworks add column if not exists framing text not null default '' check (char_length(framing) <= 60);
 
 alter table public.artworks enable row level security;
