@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useArtworks } from "@/hooks/use-artworks";
 import { WallLabel } from "@/components/ArtCard";
 import { imgSrcSet } from "@/lib/artworks";
@@ -46,7 +46,8 @@ const HeroSection = () => {
   const [hover, setHover] = useState(false);
   const open = useOpenArtwork();
   const [hidden, setHidden] = useState(false);
-  const paused = hover || hidden;
+  const [stopped, setStopped] = useState(false); // the visitor pressed pause
+  const paused = hover || hidden || stopped;
 
   const next = useCallback(() => {
     if (n < 2) return;
@@ -226,7 +227,11 @@ const HeroSection = () => {
               </div>
 
               <div className="mt-5 flex items-start justify-between gap-6">
-                <div key={current.id} className="animate-in fade-in slide-in-from-bottom-1 duration-700 min-h-[5.5rem] min-w-0" aria-live="polite">
+                <div
+                  key={current.id}
+                  className="animate-in fade-in slide-in-from-bottom-1 duration-700 min-h-[5.5rem] min-w-0"
+                  aria-live={paused || reduced ? "polite" : "off"}
+                >
                   <WallLabel art={current} />
                 </div>
                 {n > 1 && (
@@ -234,6 +239,16 @@ const HeroSection = () => {
                     <span className="font-body text-sm tabular-nums text-muted-foreground mr-2">
                       {(top % n) + 1} / {n}
                     </span>
+                    {!reduced && (
+                      <button
+                        onClick={() => setStopped((v) => !v)}
+                        className="p-2 text-foreground/70 hover:text-foreground"
+                        aria-label={stopped ? "Play the slideshow" : "Pause the slideshow"}
+                        aria-pressed={stopped}
+                      >
+                        {stopped ? <Play size={16} strokeWidth={1.5} /> : <Pause size={16} strokeWidth={1.5} />}
+                      </button>
+                    )}
                     <button onClick={prev} className="p-2 text-foreground/70 hover:text-foreground" aria-label="Previous painting">
                       <ChevronLeft size={20} strokeWidth={1.5} />
                     </button>

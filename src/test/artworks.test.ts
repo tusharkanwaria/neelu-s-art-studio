@@ -61,3 +61,39 @@ describe("static data", () => {
     }
   });
 });
+
+import { CATALOGUE, imgSrcSet, isCatalogue } from "@/lib/artworks";
+
+describe("her bundled works", () => {
+  it("are all marked as catalogue works with a small copy and real sizes", () => {
+    expect(CATALOGUE).toHaveLength(7);
+    for (const a of CATALOGUE) {
+      expect(isCatalogue(a.id)).toBe(true);
+      expect(a.image_sm_url).toBeTruthy();
+      expect(a.height_cm).toBeGreaterThan(0);
+      expect(a.width_cm).toBeGreaterThan(0);
+      expect(a.price).toBeNull();
+    }
+  });
+
+  it("names A3 paper alongside the measurements", () => {
+    expect(formatSize({ height_cm: 42, width_cm: 29.7, size: "A3" })).toBe("42 × 29.7 cm (16.5 × 11.7 in), A3");
+  });
+
+  it("converts her inch sizes to centimetres", () => {
+    const sixFaces = CATALOGUE.find((a) => a.id === "work-six-faces")!;
+    expect(sixFaces.height_cm).toBe(121.9);
+    expect(sixFaces.width_cm).toBe(61);
+  });
+});
+
+describe("imgSrcSet", () => {
+  it("offers the small copy and the full photo with their real widths", () => {
+    expect(imgSrcSet({ image_url: "big.jpg", image_sm_url: "sm.jpg", image_w: 1200, image_h: 1600 })).toBe("sm.jpg 750w, big.jpg 1200w");
+  });
+
+  it("is left out when there is no small copy or the photo is already small", () => {
+    expect(imgSrcSet({ image_url: "big.jpg", image_sm_url: null, image_w: 1200, image_h: 1600 })).toBeUndefined();
+    expect(imgSrcSet({ image_url: "big.jpg", image_sm_url: "sm.jpg", image_w: 800, image_h: 900 })).toBeUndefined();
+  });
+});
