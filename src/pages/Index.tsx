@@ -1,4 +1,5 @@
 import Navbar from "@/components/Navbar";
+import CursorLabel from "@/components/CursorLabel";
 import HeroSection from "@/components/HeroSection";
 import VoyageSection from "@/components/VoyageSection";
 import PortfolioGallery from "@/components/PortfolioGallery";
@@ -21,7 +22,7 @@ const Index = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:bg-background focus:px-4 focus:py-2">
         Skip to content
       </a>
@@ -38,6 +39,7 @@ const Index = () => {
       </main>
       <Footer />
       <WhatsAppButton />
+      <CursorLabel />
     </div>
   );
 };

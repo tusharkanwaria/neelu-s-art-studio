@@ -5,6 +5,7 @@ import { isOpeningArtwork, markArtReady } from "@/lib/transition";
 import type { Artwork } from "@/lib/artworks";
 import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import CursorLabel from "@/components/CursorLabel";
 import Footer from "@/components/Footer";
 import BuyForm from "@/components/BuyForm";
 import Lightbox from "@/components/Lightbox";
@@ -133,7 +134,7 @@ const ArtworkPage = () => {
   const toBuy = () => buyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <Navbar />
       <main className="container pt-24 md:pt-32 pb-24">
         <Link to="/#works" className="inline-flex items-center gap-2 font-body text-[0.95rem] text-muted-foreground hover:text-foreground">
@@ -301,6 +302,7 @@ const ArtworkPage = () => {
         )}
       </main>
       <Footer bottomSpace />
+      <CursorLabel />
     </div>
   );
 };
