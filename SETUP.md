@@ -23,27 +23,13 @@ Supabase's built-in email only sends 2 emails an hour, so connect a free sender:
 2. Resend → **SMTP** → copy host `smtp.resend.com`, port `465`, user `resend`, and an API key as the password.
 3. Supabase → **Authentication → Emails → SMTP Settings** → enable custom SMTP → paste those → sender e.g. `studio@yourdomain.com`.
 
-## 3. Put the website online at kanwaria.in (Cloudflare Pages, free)
+## 3. The website at kanwaria.in (already set up on Cloudflare)
 
-**a. Move the domain's DNS to Cloudflare** (the domain stays registered at GoDaddy).
-1. Sign up at https://dash.cloudflare.com → **Add a domain** → `kanwaria.in` → **Free** plan. Cloudflare copies your existing DNS records; if you use email on this domain, check the MX records are there.
-2. Cloudflare shows two nameservers (like `xxx.ns.cloudflare.com`).
-3. GoDaddy → **My Products** → `kanwaria.in` → **DNS** → **Nameservers** → **Change nameservers** → *I'll use my own nameservers* → paste both → Save. (If DNSSEC is on at GoDaddy, turn it off first.)
-4. Wait until Cloudflare says the domain is **Active** (usually under an hour, at most a day).
-
-**b. Create the site.**
-1. Cloudflare → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → choose `tusharkanwaria/neelu-s-art-studio`.
-2. Production branch: `main`. Framework preset: **Vite** (or None). Build command: `npm run build`. Output directory: `dist`.
-3. Environment variables (Production): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ADMIN_EMAIL`, `VITE_STUDIO_PATH`. Leave them out for now to see the sample preview; add them later and click **Retry deployment**.
-4. Save and Deploy. You get a `….pages.dev` address within a couple of minutes.
-
-**c. Attach kanwaria.in.**
-1. Pages project → **Custom domains** → **Set up a custom domain** → `kanwaria.in` → Activate. Repeat for `www.kanwaria.in`.
-2. Cloudflare adds the DNS records and the HTTPS certificate by itself.
-
-Every push to `main` now redeploys the site. Security headers and page links come from `public/_headers` and `public/_redirects`. Her studio lives at `https://kanwaria.in/<VITE_STUDIO_PATH>`.
-
-(Alternatives: GitHub Pages via `.github/workflows/deploy-pages.yml`, or Netlify with the same build settings.)
+- A Cloudflare Worker named **kanwaria** (code in `cloudflare/worker.js`) serves the built site from this repo's `site` branch, with caching and security headers.
+- It is attached to **kanwaria.in** and **www.kanwaria.in** (www redirects to kanwaria.in) and also answers at `https://kanwaria.kanwaria.workers.dev`.
+- **Only remaining step:** at GoDaddy, set kanwaria.in's nameservers to `jewel.ns.cloudflare.com` and `kipp.ns.cloudflare.com` (My Products → kanwaria.in → DNS → Nameservers → Change → "I'll use my own nameservers").
+- Updates: every push to `main` rebuilds the `site` branch (`.github/workflows/deploy-pages.yml`); Cloudflare picks the new version up within about 5 minutes.
+- To switch from sample works to the real database, add the repository secrets `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ADMIN_EMAIL`, `VITE_STUDIO_PATH` (Settings → Secrets and variables → Actions) and re-run the workflow.
 
 ## 4. Fill in her details
 `src/config/site.ts`: phone/WhatsApp, email, location, Instagram, **UPI ID** (enables "Pay by UPI" + QR code), reply time, delivery text, her real returns policy, and whether she gives a certificate of authenticity. Only promise what she really offers. Replace `src/assets/artist-portrait.jpg` with a real photo of her.

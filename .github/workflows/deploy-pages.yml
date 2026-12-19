@@ -3,7 +3,7 @@
 # Optional repository secrets (Settings -> Secrets and variables -> Actions) switch the
 # preview to the real database: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY,
 # VITE_ADMIN_EMAIL, VITE_STUDIO_PATH. Without them the site shows sample works.
-name: Deploy to GitHub Pages
+name: Deploy site (kanwaria.in + GitHub Pages)
 
 on:
   push:
@@ -36,6 +36,23 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_ADMIN_EMAIL: ${{ secrets.VITE_ADMIN_EMAIL }}
           VITE_STUDIO_PATH: ${{ secrets.VITE_STUDIO_PATH }}
+      - name: Build for kanwaria.in (served by the Cloudflare Worker in cloudflare/worker.js)
+        run: |
+          mv dist dist-pages
+          npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_ADMIN_EMAIL: ${{ secrets.VITE_ADMIN_EMAIL }}
+          VITE_STUDIO_PATH: ${{ secrets.VITE_STUDIO_PATH }}
+      - name: Publish dist/ to the site branch (kanwaria.in)
+        run: |
+          cd dist
+          git init -q -b site
+          git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Site ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" site
+          cd .. && rm -rf dist && mv dist-pages dist
       - name: Publish dist/ to the gh-pages branch
         run: |
           cd dist
