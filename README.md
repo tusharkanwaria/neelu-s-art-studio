@@ -6,7 +6,10 @@ The portfolio and shop of painter Neelu Kanwaria. Visitors browse her original w
 
 **For visitors**
 
-- Gallery of works, newest first, filterable by available/sold and by medium
+- Front page: her paintings on a deck of cards that deals itself and shuffles (swipe, arrow keys, pause)
+- A dark gallery "room" that scrolls sideways on larger screens (a swipeable strip on phones)
+- Gallery of works, newest first, filterable by available/sold and by medium; each painting opens with its frame growing into its own page
+- Scroll-driven touches: masked headings, an "ink" statement in About, a slow portrait, a reading-progress hairline
 - A page for each artwork with size (cm and inches), medium, year, framing, price, full-screen zoom and sharing
 - "Request to buy" form. The price comes from the database and nothing is charged.
 - After a request: an order reference, plus an optional UPI payment link and QR code
@@ -21,7 +24,9 @@ The portfolio and shop of painter Neelu Kanwaria. Visitors browse her original w
 - Order list with call/WhatsApp buttons. Marking an order paid marks the painting sold; cancelling a paid order puts it back on sale.
 - Large controls and Hindi labels. Logs out automatically after 30 minutes of inactivity or 12 hours.
 
-Without Supabase settings, the site shows six labelled sample works and the studio is switched off.
+Her first seven works ship with the site (`src/assets/works/`, listed in `CATALOGUE` in `src/lib/artworks.ts`). They are shown while the database has no paintings. In the studio a one-tap "Bring my paintings" card copies them into the database so she can add prices and mark them sold; links to the bundled pages keep working afterwards. Without Supabase settings the studio is switched off and visitors enquire by WhatsApp, phone or email.
+
+Photos uploaded from the studio are stored twice: the full photo (max 1600 px) and a ~1000 px copy that phones load through `srcset`.
 
 ## Tech stack
 
@@ -30,7 +35,7 @@ Without Supabase settings, the site shows six labelled sample works and the stud
 - Supabase (Postgres with row-level security, Auth, Storage), called with plain `fetch` in `src/lib/artworks.ts`
 - Supabase Edge Function `supabase/functions/instagram` for the Instagram API (token kept server-side, auto-renewed)
 - Vitest for unit tests
-- Hosting: GitHub Pages via `.github/workflows/deploy-pages.yml` (`npm run build:pages`), or Vercel (`vercel.json`) / Netlify (`public/_headers`, `public/_redirects`)
+- Hosting: kanwaria.in through a Cloudflare Worker (`cloudflare/worker.js`) that serves the built site from the `site` branch; also GitHub Pages via `.github/workflows/deploy-pages.yml` (`npm run build:pages`), or Vercel (`vercel.json`) / Netlify (`public/_headers`, `public/_redirects`)
 
 ## Local development
 
