@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RevealHeading } from "@/components/Reveal";
 import { homeHref } from "@/lib/paths";
 
 // From Neelu's CV (public/neelu-kanwaria-cv.pdf). Edit here when she adds more.
@@ -61,7 +62,7 @@ const CVSection = () => {
     <section id="cv" className="py-20 md:py-28 border-t border-border scroll-mt-16">
       <div className="container grid md:grid-cols-12 gap-12 md:gap-10">
         <div className="md:col-span-4">
-          <h2 className="font-hero text-5xl md:text-6xl">Exhibitions and awards</h2>
+          <RevealHeading className="font-hero text-5xl md:text-6xl" lines={["Exhibitions", "and awards"]} />
           <p className="mt-6 font-body text-lg text-foreground/80 max-w-sm">
             A selection from more than two decades of exhibiting, teaching and community work.
           </p>

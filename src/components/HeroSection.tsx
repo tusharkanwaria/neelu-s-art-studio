@@ -1,55 +1,122 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useArtworks } from "@/hooks/use-artworks";
 import { WallLabel } from "@/components/ArtCard";
+import { useReducedMotion } from "@/lib/motion";
 
-const HOLD_MS = 3500; // how long each painting stays
-const FADE_MS = 1000; // cross-fade length
-const MAX_SLIDES = 8;
+const HOLD_MS = 3600; // how long each painting stays on top of the deck
+const LEAVE_MS = 1000; // the toss to the back
+const MAX_CARDS = 10;
 
-const prefersReducedMotion = () =>
-  typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+// Where a card sits by its depth in the pile (0 = on top).
+const DEPTH: { t: string; o: number }[] = [
+  { t: "translate3d(0,0,0) rotate(0deg) scale(1)", o: 1 },
+  { t: "translate3d(-8%,3%,0) rotate(-4.5deg) scale(0.95)", o: 1 },
+  { t: "translate3d(8%,5.5%,0) rotate(5deg) scale(0.9)", o: 1 },
+  { t: "translate3d(0,8%,0) rotate(0deg) scale(0.84)", o: 0 },
+];
+const place = (d: number) => DEPTH[Math.min(d, DEPTH.length - 1)];
 
-// The entrance wall of an exhibition: her name, one line of intent, and her works
-// shown one at a time, each fading into the next.
+const Name = ({ text, offset }: { text: string; offset: number }) => (
+  <span className="name-line" aria-hidden="true">
+    {[...text].map((ch, i) => (
+      <span key={i} className="name-letter" style={{ "--i": i + offset } as CSSProperties}>
+        {ch}
+      </span>
+    ))}
+  </span>
+);
+
+// The entrance: her name, one line of intent, and her paintings mounted on cards
+// that shuffle one by one, the top card tossed to the back of the pile.
 const HeroSection = () => {
   const { data: artworks = [] } = useArtworks();
-  const slides = useMemo(
-    () => [...artworks.filter((a) => a.status !== "sold"), ...artworks.filter((a) => a.status === "sold")].slice(0, MAX_SLIDES),
+  const reduced = useReducedMotion();
+  const cards = useMemo(
+    () => [...artworks.filter((a) => a.status !== "sold"), ...artworks.filter((a) => a.status === "sold")].slice(0, MAX_CARDS),
     [artworks],
   );
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const n = cards.length;
+  const [top, setTop] = useState(0);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const [dealt, setDealt] = useState(true);
+  const [hover, setHover] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const paused = hover || hidden;
+
+  const next = useCallback(() => {
+    if (n < 2) return;
+    setLeaving(cards[top % n].id);
+    setTop((t) => (t + 1) % n);
+  }, [cards, n, top]);
+  const prev = useCallback(() => {
+    if (n < 2) return;
+    setLeaving(null);
+    setTop((t) => (t - 1 + n) % n);
+  }, [n]);
 
   useEffect(() => {
-    if (slides.length < 2 || paused || prefersReducedMotion()) return;
-    const t = window.setInterval(() => setIndex((i) => (i + 1) % slides.length), HOLD_MS + FADE_MS);
-    return () => window.clearInterval(t);
-  }, [slides.length, paused]);
+    if (!leaving) return;
+    const t = window.setTimeout(() => setLeaving(null), LEAVE_MS + 50);
+    return () => window.clearTimeout(t);
+  }, [leaving]);
 
-  // Stop when the tab is hidden so it doesn't race ahead in the background.
+  // The dealing animation only plays once, on arrival.
   useEffect(() => {
-    const onVis = () => setPaused(document.hidden);
+    if (!n) return;
+    const t = window.setTimeout(() => setDealt(false), 1900);
+    return () => window.clearTimeout(t);
+  }, [n]);
+
+  useEffect(() => {
+    const onVis = () => setHidden(document.hidden);
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
 
-  const current = slides[index % Math.max(slides.length, 1)];
+  // Swipe on phones; a swipe never opens the painting underneath.
+  const drag = useRef<{ x: number; moved: boolean } | null>(null);
+  const onPointerDown = (e: React.PointerEvent) => {
+    drag.current = { x: e.clientX, moved: false };
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    if (Math.abs(dx) > 40) {
+      d.moved = true;
+      if (dx < 0) next();
+      else prev();
+    }
+  };
+  const onClickCapture = (e: React.MouseEvent) => {
+    if (drag.current?.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    drag.current = null;
+  };
+
+  const current = n ? cards[top % n] : null;
 
   return (
-    <section id="home" className="pt-24 lg:pt-28 pb-16 md:pb-24">
-      <div className="container grid md:grid-cols-12 gap-12 md:gap-10 items-center">
-        <div className="md:col-span-5">
-          <h1 className="font-hero text-[3.6rem] leading-[0.95] sm:text-7xl lg:text-[6.5rem]">
-            Neelu
-            <br />
-            Kanwaria
+    <section id="home" className="relative overflow-hidden pt-28 md:pt-32 lg:pt-36 pb-16 md:pb-24">
+      <div className="container grid md:grid-cols-12 gap-14 md:gap-8 items-center">
+        <div className="md:col-span-6 lg:col-span-6 relative z-10">
+          <h1 className="font-hero text-[clamp(3.75rem,10vw,8.75rem)] leading-[0.88] tracking-[-0.01em]">
+            <span className="sr-only">Neelu Kanwaria</span>
+            <Name text="Neelu" offset={0} />
+            <Name text="Kanwaria" offset={5} />
           </h1>
-          <p className="mt-8 max-w-sm font-body text-lg leading-relaxed text-foreground/80">
+          <p
+            className="fade-up mt-8 md:mt-10 max-w-[26rem] font-body text-lg md:text-xl leading-relaxed text-foreground/80"
+            style={{ "--d": "800ms" } as CSSProperties}
+          >
             Paintings and drawings of ordinary faces, and the feelings they carry without saying.
           </p>
-          <div className="mt-10 flex flex-wrap gap-3">
-            <a href="#works" className="btn-ink">
+          <div className="fade-up mt-10 flex flex-wrap gap-3" style={{ "--d": "1000ms" } as CSSProperties}>
+            <a href="#voyage" className="btn-ink">
               See the works
             </a>
             <a href="#contact" className="btn-line">
@@ -59,75 +126,98 @@ const HeroSection = () => {
         </div>
 
         <div
-          className="md:col-span-6 md:col-start-7"
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-          aria-roledescription="slideshow"
+          className="md:col-span-6 lg:col-span-5 lg:col-start-8"
+          onMouseEnter={() => setHover(true)}
+          onMouseLeave={() => setHover(false)}
+          onFocus={() => setHover(true)}
+          onBlur={() => setHover(false)}
+          aria-roledescription="carousel"
           aria-label="Selected works"
         >
-          {slides.length === 0 ? (
-            <div className="aspect-[4/5] bg-secondary/60 max-w-[560px] ml-auto" aria-hidden="true" />
+          {!current ? (
+            <div className="aspect-[4/5] w-[min(76vw,420px)] mx-auto bg-secondary/60" aria-hidden="true" />
           ) : (
-            <>
-              {/* Fixed-size wall: every painting fades in at its own shape, centred, never cropped. */}
-              <div className="relative h-[clamp(340px,60vh,640px)]">
-                {slides.map((art, i) => {
-                  const active = i === index;
+            <div className="w-[min(76vw,420px)] mx-auto md:mr-0 md:ml-auto">
+              <div
+                className="deck aspect-[4/5]"
+                onPointerDown={onPointerDown}
+                onPointerUp={onPointerUp}
+                onClickCapture={onClickCapture}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowRight") next();
+                  if (e.key === "ArrowLeft") prev();
+                }}
+              >
+                {cards.map((art, i) => {
+                  const depth = (i - (top % n) + n) % n;
+                  const p = place(depth);
+                  const isTop = depth === 0;
+                  const isLeaving = leaving === art.id;
                   return (
                     <Link
                       key={art.id}
                       to={`/art/${art.id}`}
-                      aria-hidden={!active}
-                      tabIndex={active ? 0 : -1}
-                      className={`absolute inset-0 flex items-center justify-center md:justify-end transition-opacity ease-in-out ${
-                        active ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
+                      tabIndex={isTop ? 0 : -1}
+                      aria-hidden={!isTop}
+                      aria-label={isTop ? `${art.title}, open` : undefined}
+                      draggable={false}
+                      data-depth={depth}
+                      className={`deck-card ${isLeaving ? "is-leaving" : ""} ${dealt && !reduced ? "is-dealt" : ""} ${
+                        isTop ? "" : "pointer-events-none"
                       }`}
-                      style={{ transitionDuration: `${FADE_MS}ms` }}
+                      style={
+                        {
+                          transform: p.t,
+                          opacity: p.o,
+                          zIndex: isLeaving ? 60 : 40 - depth,
+                          "--deal": `${(Math.min(depth, 3) === 0 ? 3 : 3 - Math.min(depth, 3)) * 140 + 250}ms`,
+                        } as CSSProperties
+                      }
                     >
-                      <span className="mat !p-3 md:!p-5 inline-block max-w-full">
-                        <img
-                          src={art.image_url}
-                          alt={art.title}
-                          width={art.image_w ?? undefined}
-                          height={art.image_h ?? undefined}
-                          // Load the first two straight away, the rest right after.
-                          loading={i < 2 ? "eager" : "lazy"}
-                          decoding="async"
-                          className="block !w-auto max-w-full object-contain max-h-[calc(clamp(340px,60vh,640px)-1.5rem)] md:max-h-[calc(clamp(340px,60vh,640px)-2.5rem)]"
-                        />
-                      </span>
+                      <img
+                        src={art.image_url}
+                        alt={isTop ? art.title : ""}
+                        width={art.image_w ?? undefined}
+                        height={art.image_h ?? undefined}
+                        loading={depth < 3 || i < 3 ? "eager" : "lazy"}
+                        decoding="async"
+                        draggable={false}
+                      />
                     </Link>
                   );
                 })}
               </div>
 
-              <div className="pt-5 flex items-end justify-between gap-6 md:justify-end md:text-right">
-                <div key={current.id} className="animate-in fade-in duration-700 min-h-[4.5rem]">
-                  <WallLabel art={current} />
-                </div>
+              <div className="relative mt-8 h-px bg-foreground/15" aria-hidden="true">
+                {!reduced && n > 1 && (
+                  <span
+                    key={top}
+                    className="deck-timer absolute inset-0 bg-foreground"
+                    style={{ animationDuration: `${HOLD_MS}ms`, animationPlayState: paused ? "paused" : "running" }}
+                    onAnimationEnd={next}
+                  />
+                )}
               </div>
 
-              {slides.length > 1 && (
-                <div className="mt-4 flex gap-2 md:justify-end" role="tablist" aria-label="Choose a painting">
-                  {slides.map((art, i) => (
-                    <button
-                      key={art.id}
-                      role="tab"
-                      aria-selected={i === index}
-                      aria-label={`Show ${art.title}`}
-                      onClick={() => setIndex(i)}
-                      className="p-1.5 -m-1.5"
-                    >
-                      <span
-                        className={`block h-[3px] transition-all duration-500 ${
-                          i === index ? "w-8 bg-foreground" : "w-4 bg-foreground/25"
-                        }`}
-                      />
-                    </button>
-                  ))}
+              <div className="mt-5 flex items-start justify-between gap-6">
+                <div key={current.id} className="animate-in fade-in slide-in-from-bottom-1 duration-700 min-h-[5.5rem] min-w-0" aria-live="polite">
+                  <WallLabel art={current} />
                 </div>
-              )}
-            </>
+                {n > 1 && (
+                  <div className="flex items-center gap-1 shrink-0 -mr-2">
+                    <span className="font-body text-sm tabular-nums text-muted-foreground mr-2">
+                      {(top % n) + 1} / {n}
+                    </span>
+                    <button onClick={prev} className="p-2 text-foreground/70 hover:text-foreground" aria-label="Previous painting">
+                      <ChevronLeft size={20} strokeWidth={1.5} />
+                    </button>
+                    <button onClick={next} className="p-2 text-foreground/70 hover:text-foreground" aria-label="Next painting">
+                      <ChevronRight size={20} strokeWidth={1.5} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
           )}
         </div>
       </div>

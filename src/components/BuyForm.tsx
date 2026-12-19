@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Loader2 } from "lucide-react";
-import { Artwork, formatPrice, placeOrder } from "@/lib/artworks";
+import { Artwork, formatPrice, formatSize, isCatalogue, isConfigured, placeOrder } from "@/lib/artworks";
 import { site, upiLink, whatsappLink } from "@/config/site";
 
 const input = "field";
@@ -21,7 +21,37 @@ interface Done {
   title: string;
 }
 
-const BuyForm = ({ art, onSent }: { art: Artwork; onSent?: () => void }) => {
+/** For works not yet in the database: a direct line to Neelu instead of a form. */
+const Enquire = ({ art }: { art: Artwork }) => {
+  const size = formatSize(art);
+  const text = `Hello Neelu ji! I saw "${art.title}" (${art.medium}${size ? `, ${size}` : ""}) on kanwaria.in and would like to know more about buying it.`;
+  return (
+    <div className="space-y-4 font-body">
+      <p className="text-foreground/85 leading-relaxed">
+        Neelu answers every enquiry herself, usually {site.replyTime}. Tell her which work you like and she will share the price, framing and delivery.
+      </p>
+      <a href={whatsappLink(text)} target="_blank" rel="noopener noreferrer" className="btn-ink w-full">
+        Ask on WhatsApp
+      </a>
+      <div className="grid grid-cols-2 gap-3">
+        <a href={`tel:+${site.whatsapp}`} className="btn-line w-full">
+          Call
+        </a>
+        <a
+          href={`mailto:${site.email}?subject=${encodeURIComponent(`Enquiry: ${art.title}`)}&body=${encodeURIComponent(text)}`}
+          className="btn-line w-full"
+        >
+          Email
+        </a>
+      </div>
+    </div>
+  );
+};
+
+const BuyForm = (props: { art: Artwork; onSent?: () => void }) =>
+  !isConfigured || isCatalogue(props.art.id) ? <Enquire art={props.art} /> : <OrderForm {...props} />;
+
+const OrderForm = ({ art, onSent }: { art: Artwork; onSent?: () => void }) => {
   const [form, setForm] = useState({ name: "", phone: "", email: "", address: "", message: "", website: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

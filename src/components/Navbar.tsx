@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useScrollFrame } from "@/lib/motion";
 import { Menu, X } from "lucide-react";
 import { homeHref } from "@/lib/paths";
 
@@ -13,6 +14,14 @@ const navLinks = [
 const Navbar = () => {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const barRef = useRef<HTMLSpanElement>(null);
+
+  // A hairline along the bottom of the bar shows how far down the page you are.
+  const frame = useCallback(() => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    if (barRef.current) barRef.current.style.transform = `scaleX(${max > 0 ? Math.min(1, window.scrollY / max).toFixed(4) : 0})`;
+  }, []);
+  useScrollFrame(frame);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -58,6 +67,12 @@ const Navbar = () => {
           {open ? <X size={24} strokeWidth={1.5} /> : <Menu size={24} strokeWidth={1.5} />}
         </button>
       </nav>
+      <span
+        ref={barRef}
+        aria-hidden="true"
+        className={`absolute left-0 right-0 bottom-[-1px] h-px bg-primary origin-left transition-opacity duration-300 ${scrolled ? "opacity-100" : "opacity-0"}`}
+        style={{ transform: "scaleX(0)" }}
+      />
 
       {open && (
         <div className="md:hidden h-[calc(100dvh-4rem)] bg-background">

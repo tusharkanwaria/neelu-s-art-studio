@@ -1,3 +1,4 @@
+import { RevealHeading } from "@/components/Reveal";
 import { useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useInstagram } from "@/hooks/use-instagram";
@@ -34,7 +35,7 @@ const InstagramSection = () => {
       <div className="container">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-8 md:mb-12">
           <div>
-            <h2 className="font-hero text-5xl md:text-6xl">From the studio</h2>
+            <RevealHeading className="font-hero text-5xl md:text-6xl" lines={["From the studio"]} />
             <p className="mt-4 font-body text-lg text-foreground/80 max-w-md">
               Works in progress and new pieces, as Neelu shares them on Instagram.
             </p>

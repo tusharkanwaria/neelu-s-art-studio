@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RevealHeading } from "@/components/Reveal";
 import { site, whatsappLink } from "@/config/site";
 import { useInstagram } from "@/hooks/use-instagram";
 
@@ -16,7 +17,7 @@ const ContactSection = () => {
     <section id="contact" className="py-20 md:py-28 border-t border-border scroll-mt-16">
       <div className="container grid md:grid-cols-12 gap-12 md:gap-10">
         <div className="md:col-span-4">
-          <h2 className="font-hero text-5xl md:text-6xl">Contact</h2>
+          <RevealHeading className="font-hero text-5xl md:text-6xl" lines={["Contact"]} />
           <p className="mt-6 font-body text-lg text-foreground/80 max-w-sm">
             For commissions, a portrait of someone you love, or a question about a work.
           </p>

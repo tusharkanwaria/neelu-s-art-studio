@@ -8,7 +8,7 @@ import BuyForm from "@/components/BuyForm";
 import Lightbox from "@/components/Lightbox";
 import ArtCard, { ArtImage, SoldMark } from "@/components/ArtCard";
 import { useArtworks } from "@/hooks/use-artworks";
-import { fetchArtwork, formatPrice, formatSize } from "@/lib/artworks";
+import { fetchArtwork, formatPrice, formatSize, isCatalogue, isConfigured } from "@/lib/artworks";
 import { site, whatsappLink } from "@/config/site";
 
 const Row = ({ term, children }: { term: string; children: React.ReactNode }) => (
@@ -26,6 +26,7 @@ const ArtworkPage = () => {
   const closeViewer = useCallback(() => setViewing(false), []);
   const [copied, setCopied] = useState(false);
   const [sent, setSent] = useState(false);
+  const enquiry = !isConfigured || isCatalogue(id);
   const [formVisible, setFormVisible] = useState(false);
   const buyRef = useRef<HTMLDivElement>(null);
 
@@ -124,7 +125,7 @@ const ArtworkPage = () => {
                 <div className="mt-8 grid grid-cols-2 sm:flex sm:flex-wrap gap-3">
                   {art.status === "available" ? (
                     <button onClick={toBuy} className="btn-ink col-span-2">
-                      Request to buy
+                      {enquiry ? "Enquire to buy" : "Request to buy"}
                     </button>
                   ) : (
                     <Link to="/#contact" className="btn-ink col-span-2">
@@ -173,10 +174,14 @@ const ArtworkPage = () => {
 
                 {art.status === "available" && (
                   <div ref={buyRef} className="mt-12 scroll-mt-24 bg-card p-6 md:p-8">
-                    <h2 className="font-display text-3xl">Request to buy</h2>
-                    <p className="mt-2 mb-6 text-[0.95rem] text-muted-foreground">
-                      Neelu will reply {site.replyTime} to confirm the work and delivery. Nothing is charged now.
-                    </p>
+                    <h2 className="font-display text-3xl">{enquiry ? "Enquire to buy" : "Request to buy"}</h2>
+                    {enquiry ? (
+                      <div className="mb-5" />
+                    ) : (
+                      <p className="mt-2 mb-6 text-[0.95rem] text-muted-foreground">
+                        Neelu will reply {site.replyTime} to confirm the work and delivery. Nothing is charged now.
+                      </p>
+                    )}
                     <BuyForm art={art} onSent={() => setSent(true)} />
                   </div>
                 )}
@@ -202,7 +207,7 @@ const ArtworkPage = () => {
                     <p className="font-display">{formatPrice(art.price)}</p>
                   </div>
                   <button onClick={toBuy} className="btn-ink shrink-0 px-5">
-                    Request to buy
+                    {enquiry ? "Enquire" : "Request to buy"}
                   </button>
                 </div>
               </div>

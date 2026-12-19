@@ -1,11 +1,12 @@
 // Tiny Supabase client built on fetch (no extra dependency).
 // Needs VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY and VITE_ADMIN_EMAIL in the environment.
-import sampleDancer from "@/assets/artwork-5.jpg";
-import sampleLotus from "@/assets/artwork-2.jpg";
-import sampleDesert from "@/assets/artwork-6.jpg";
-import samplePeacock from "@/assets/artwork-4.jpg";
-import sampleMarket from "@/assets/artwork-7.jpg";
-import sampleBanyan from "@/assets/artwork-8.jpg";
+import imgThreads from "@/assets/works/threads.jpg";
+import imgFaces54 from "@/assets/works/faces-54.jpg";
+import imgCrowd from "@/assets/works/crowd.jpg";
+import imgHeadRed from "@/assets/works/head-red.jpg";
+import imgSixFaces from "@/assets/works/six-faces.jpg";
+import imgHeadWhite from "@/assets/works/head-white.jpg";
+import imgHeadOchre from "@/assets/works/head-ochre.jpg";
 
 export type ArtStatus = "available" | "reserved" | "sold";
 
@@ -41,22 +42,38 @@ export const isConfigured = Boolean(SB_URL && KEY);
 
 export const MEDIUMS = [
   "Acrylic on Canvas",
-  "Pour Painting",
+  "Acrylic on Paper",
   "Charcoal on Paper",
+  "Pour Painting",
   "Soft Pastels",
   "Pencil Drawing",
   "Mixed Media",
 ];
 
-// Shown only until the real database is connected (the site says so on the page).
-export const SAMPLE_ARTWORKS: Artwork[] = [
-  { id: "sample-1", title: "Dancer in Red", year: 2025, medium: "Acrylic on Canvas", size: "", height_cm: 91, width_cm: 61, framing: "Stretched canvas, ready to hang", price: 45000, status: "available", image_url: sampleDancer, image_w: 800, image_h: 1024 },
-  { id: "sample-2", title: "Lotus Pond", year: 2025, medium: "Soft Pastels", size: "", height_cm: 46, width_cm: 61, framing: "Framed", price: 22000, status: "available", image_url: sampleLotus, image_w: 1024, image_h: 800 },
-  { id: "sample-3", title: "Banyan Study", year: 2024, medium: "Charcoal on Paper", size: "", height_cm: 56, width_cm: 38, framing: "Unframed", price: 16000, status: "available", image_url: sampleBanyan, image_w: 800, image_h: 1024 },
-  { id: "sample-4", title: "Desert Evening", year: 2024, medium: "Pour Painting", size: "", height_cm: 61, width_cm: 76, framing: "Framed", price: 32000, status: "reserved", image_url: sampleDesert, image_w: 1024, image_h: 800 },
-  { id: "sample-5", title: "Peacock", year: 2023, medium: "Pencil Drawing", size: "", height_cm: 51, width_cm: 41, framing: "Framed", price: 18000, status: "sold", image_url: samplePeacock, image_w: 800, image_h: 1024 },
-  { id: "sample-6", title: "Market Lanes", year: 2026, medium: "Acrylic on Canvas", size: "", height_cm: 76, width_cm: 76, framing: "Stretched canvas, ready to hang", price: null, status: "available", image_url: sampleMarket, image_w: 1024, image_h: 1024 },
-];
+const IN = 2.54;
+const A3 = { height_cm: 42, width_cm: 29.7 };
+
+/**
+ * Neelu's own works, bundled with the site. Shown whenever the database has no
+ * paintings yet; from the studio she can copy them in with one tap, after which
+ * the database is the only source and she can set prices or mark them sold.
+ */
+const r1 = (n?: number | null) => (n == null ? n : Math.round(n * 10) / 10);
+
+export const CATALOGUE: Artwork[] = ([
+  { id: "work-threads", title: "Threads", medium: "Charcoal on Paper", size: "", height_cm: 28 * IN, width_cm: 24 * IN, framing: "", description: "A field of tiny figures in white charcoal, crossed by coloured threads that meet at one dark centre.", price: null, status: "available", image_url: imgThreads, image_w: 1182, image_h: 1501 },
+  { id: "work-faces-54", title: "Fifty-Four Faces", medium: "Acrylic on Canvas", size: "", height_cm: 22 * IN, width_cm: 24 * IN, framing: "", description: "Fifty-four small faces, each in its own colour and its own mood, set in rows on a dark ground.", price: null, status: "available", image_url: imgFaces54, image_w: 1593, image_h: 1159 },
+  { id: "work-crowd", title: "The Crowd", medium: "Charcoal on Paper", size: "A3", ...A3, framing: "", description: "Faces pressed together inside one oval, lit out of a black ground.", price: null, status: "available", image_url: imgCrowd, image_w: 934, image_h: 1220 },
+  { id: "work-six-faces", title: "Six Faces", year: 2016, medium: "Acrylic on Paper", size: "", height_cm: 48 * IN, width_cm: 24 * IN, framing: "Framed", description: "Six faces drifting through layers of green, rose and ochre.", price: null, status: "available", image_url: imgSixFaces, image_w: 690, image_h: 1276 },
+  { id: "work-head-red", title: "Head in Red", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A head built from palette-knife strokes of red, black and white.", price: null, status: "available", image_url: imgHeadRed, image_w: 1114, image_h: 1600 },
+  { id: "work-head-white", title: "Head in White", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A single head in thick black and white paint, turned away into light.", price: null, status: "available", image_url: imgHeadWhite, image_w: 608, image_h: 1080 },
+  { id: "work-head-ochre", title: "Ochre Head", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A quiet ochre face framed by a dark sweep of hair.", price: null, status: "available", image_url: imgHeadOchre, image_w: 770, image_h: 1080 },
+] as Artwork[]).map((a) => ({ ...a, height_cm: r1(a.height_cm), width_cm: r1(a.width_cm) }));
+
+/** @deprecated kept for older imports */
+export const SAMPLE_ARTWORKS = CATALOGUE;
+
+export const isCatalogue = (id: string) => id.startsWith("work-");
 
 export const FRAMING = ["Unframed", "Framed", "Stretched canvas, ready to hang"];
 
@@ -66,7 +83,8 @@ export const formatSize = (a: Pick<Artwork, "height_cm" | "width_cm" | "size">) 
   const w = a.width_cm ? Number(a.width_cm) : 0;
   if (h && w) {
     const inch = (n: number) => Math.round((n / 2.54) * 10) / 10;
-    return `${h} × ${w} cm (${inch(h)} × ${inch(w)} in)`;
+    const paper = /^A[0-6]$/.test(a.size?.trim() ?? "") ? `, ${a.size.trim()}` : "";
+    return `${h} × ${w} cm (${inch(h)} × ${inch(w)} in)${paper}`;
   }
   return a.size || "";
 };
@@ -212,11 +230,31 @@ const headers = (token?: string) => ({
   "Content-Type": "application/json",
 });
 
-export const fetchArtworks = async (): Promise<Artwork[]> => {
-  if (!isConfigured) return SAMPLE_ARTWORKS;
+/** Only what is in the database (the studio uses this). */
+export const fetchStudioArtworks = async (): Promise<Artwork[]> => {
   const res = await fetch(`${SB_URL}/rest/v1/artworks?select=*&order=created_at.desc`, { headers: headers() });
   if (!res.ok) throw new Error("Could not load artworks");
   return res.json();
+};
+
+/** The public gallery: the database, or her bundled works until she adds any. */
+export const fetchArtworks = async (): Promise<Artwork[]> => {
+  if (!isConfigured) return CATALOGUE;
+  const rows = await fetchStudioArtworks();
+  return rows.length ? rows : CATALOGUE;
+};
+
+/** Copies the bundled works into the database (run once from the studio). */
+export const importCatalogue = async (onStep?: (done: number, total: number) => void) => {
+  // Oldest first so the gallery (newest first) keeps the catalogue order.
+  const list = [...CATALOGUE].reverse();
+  for (let i = 0; i < list.length; i++) {
+    const { id: _id, image_url, image_w: _w, image_h: _h, ...fields } = list[i];
+    const blob = await (await fetch(image_url)).blob();
+    const img = await uploadImage(new File([blob], `${_id}.jpg`, { type: "image/jpeg" }));
+    await createArtwork({ ...fields, ...img, year: fields.year ?? null });
+    onStep?.(i + 1, list.length);
+  }
 };
 
 export const createArtwork = async (input: ArtworkInput): Promise<Artwork> => {
@@ -291,7 +329,7 @@ export const uploadImage = async (file: File) => {
 };
 
 export const fetchArtwork = async (id: string): Promise<Artwork | null> => {
-  if (!isConfigured) return SAMPLE_ARTWORKS.find((a) => a.id === id) ?? null;
+  if (!isConfigured || isCatalogue(id)) return CATALOGUE.find((a) => a.id === id) ?? null;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const res = await fetch(`${SB_URL}/rest/v1/artworks?select=*&id=eq.${id}`, { headers: headers() });
   if (!res.ok) throw new Error("Could not load artwork");
@@ -327,7 +365,7 @@ export interface OrderRequest {
 
 /** Public: anyone can request to buy. Price comes from the database, not from here. */
 export const placeOrder = async (o: OrderRequest) => {
-  if (!isConfigured) throw new Error("Online orders are not switched on yet. Please use WhatsApp.");
+  if (!isConfigured || isCatalogue(o.artworkId)) throw new Error("Online requests are not switched on for this work yet. Please use WhatsApp.");
   const res = await fetch(`${SB_URL}/rest/v1/rpc/place_order`, {
     method: "POST",
     headers: headers(),

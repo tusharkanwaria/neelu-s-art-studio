@@ -11,7 +11,6 @@ import {
   Phone,
   MessageCircle,
 } from "lucide-react";
-import { useArtworks } from "@/hooks/use-artworks";
 import { homeHref } from "@/lib/paths";
 import { useInstagram } from "@/hooks/use-instagram";
 import {
@@ -19,6 +18,9 @@ import {
   MEDIUMS,
   FRAMING,
   createArtwork,
+  CATALOGUE,
+  fetchStudioArtworks,
+  importCatalogue,
   deleteArtwork,
   formatPrice,
   hasSession,
@@ -525,6 +527,56 @@ const ArtworkForm = ({
   );
 };
 
+// ---------------- First run: copy her bundled paintings in ----------------
+const ImportCatalogue = () => {
+  const qc = useQueryClient();
+  const [done, setDone] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const run = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await importCatalogue((n) => setDone(n));
+      await qc.invalidateQueries({ queryKey: ["artworks"] });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+      await qc.invalidateQueries({ queryKey: ["artworks"] });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="rounded-lg border-2 border-primary bg-card p-5 space-y-4 text-center">
+      <p className="text-xl font-semibold">
+        Your {CATALOGUE.length} paintings are on the website.
+        <Hindi>आपकी {CATALOGUE.length} पेंटिंग वेबसाइट पर हैं।</Hindi>
+      </p>
+      <p className="text-lg text-muted-foreground">
+        Tap below once to bring them here, so you can add prices and mark them sold.
+        <Hindi>एक बार नीचे दबाएँ, फिर आप कीमत लिख सकेंगी।</Hindi>
+      </p>
+      <div className="flex justify-center gap-2" aria-hidden="true">
+        {CATALOGUE.slice(0, 5).map((a) => (
+          <img key={a.id} src={a.image_url} alt="" className="w-12 h-12 object-cover rounded" />
+        ))}
+      </div>
+      {error && <p className="text-xl text-destructive">{error}</p>}
+      <button onClick={run} disabled={busy} className={btnPrimary}>
+        {busy ? (
+          <>
+            <Loader2 className="animate-spin" /> {done} / {CATALOGUE.length}
+          </>
+        ) : (
+          <>
+            Bring my paintings <span className="text-lg">पेंटिंग लाएँ</span>
+          </>
+        )}
+      </button>
+    </div>
+  );
+};
+
 // ---------------- Orders ----------------
 const orderStatusText: Record<OrderStatus, string> = {
   new: "New",
@@ -671,7 +723,11 @@ const Studio = () => {
     refetchInterval: 60_000,
     select: (o: Order[]) => o.filter((x) => x.status === "new").length,
   });
-  const { data: artworks = [], isLoading } = useArtworks();
+  const { data: artworks = [], isLoading, isSuccess } = useQuery({
+    queryKey: ["artworks", "studio"],
+    queryFn: fetchStudioArtworks,
+    enabled: loggedIn && isConfigured,
+  });
 
   // Keep this page out of search engines.
   useEffect(() => {
@@ -762,6 +818,8 @@ const Studio = () => {
                   <Hindi>नई पेंटिंग जोड़ें</Hindi>
                 </span>
               </button>
+
+              {isSuccess && artworks.length === 0 && <ImportCatalogue />}
 
               <p className="text-lg text-muted-foreground text-center">
                 Tap a painting to change price or mark it sold.

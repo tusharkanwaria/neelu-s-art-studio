@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useArtworks } from "@/hooks/use-artworks";
-import { isConfigured } from "@/lib/artworks";
 import ArtCard from "@/components/ArtCard";
+import Reveal, { RevealHeading } from "@/components/Reveal";
 
 type Filter = "all" | "available" | "sold";
 
@@ -51,10 +51,10 @@ const PortfolioGallery = () => {
   );
 
   return (
-    <section id="works" className="py-20 md:py-28 border-t border-border scroll-mt-16">
+    <section id="works" className="py-24 md:py-32 scroll-mt-16">
       <div className="container">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-12 md:mb-16">
-          <h2 className="font-hero text-5xl md:text-6xl">Works</h2>
+          <RevealHeading className="font-hero text-5xl md:text-7xl" lines={["Works"]} />
 
           <div className="space-y-4 md:text-right">
             <div className="flex flex-wrap gap-x-6 md:justify-end">
@@ -83,9 +83,6 @@ const PortfolioGallery = () => {
           </div>
         </div>
 
-        {!isConfigured && (
-          <p className="mb-10 font-body text-sm text-muted-foreground">Preview: these are sample images until Neelu adds her own work.</p>
-        )}
         {isLoading && <p className="font-body text-muted-foreground">Loading the works…</p>}
         {isError && <p className="font-body text-muted-foreground">The works could not be loaded. Refresh the page to try again.</p>}
         {!isLoading && !isError && filtered.length === 0 && (
@@ -99,7 +96,9 @@ const PortfolioGallery = () => {
               {filtered
                 .filter((_, i) => i % cols === c)
                 .map((art, j) => (
-                  <ArtCard key={art.id} art={art} eager={j < 2} />
+                  <Reveal key={art.id} variant="mask" delay={c * 140}>
+                    <ArtCard art={art} eager={j < 2} />
+                  </Reveal>
                 ))}
             </div>
           ))}
