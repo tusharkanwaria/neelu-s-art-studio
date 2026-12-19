@@ -271,7 +271,7 @@
 /* ---------- Voyage: the room you walk through sideways ---------- */
 .voyage { background: var(--ink-night); color: hsl(50 13% 92%); }
 .voyage .mat { box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.04); }
-.voyage-item { transition: filter 0.4s ease; }
+.voyage-item { will-change: transform; }
 
 /* Scroll-lit words */
 .lit-word { transition: color 0.35s ease; }

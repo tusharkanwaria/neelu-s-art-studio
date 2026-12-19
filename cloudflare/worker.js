@@ -52,7 +52,12 @@ export default {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
 
-    let path = decodeURIComponent(url.pathname);
+    let path;
+    try {
+      path = decodeURIComponent(url.pathname);
+    } catch {
+      path = "/index.html"; // malformed %-escape: just show the site
+    }
     if (path.includes("..") || HIDDEN.has(path)) path = "/index.html";
     if (path === "/") path = "/index.html";
 

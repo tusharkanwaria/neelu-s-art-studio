@@ -39,6 +39,10 @@ const ArtworkPage = () => {
 
   const [formVisible, setFormVisible] = useState(false);
   const enquiry = !isConfigured || isCatalogue(art?.id ?? id);
+  // Arriving through the opening transition: the frame is already in place, so no fade-in
+  // (decided once per painting, not on every re-render).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const skipSettle = useMemo(() => isOpeningArtwork(), [id]);
   const buyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -169,7 +173,7 @@ const ArtworkPage = () => {
                     key={art.id}
                     data-vt-frame
                     style={{ viewTransitionName: "art-frame" }}
-                    className={`mat ${isOpeningArtwork() ? "" : "settle"} w-fit max-w-full mx-auto lg:mx-0`}
+                    className={`mat ${skipSettle ? "" : "settle"} w-fit max-w-full mx-auto lg:mx-0`}
                   >
                     <ArtImage art={art} eager sizes="(min-width: 768px) 55vw, 95vw" className="!w-auto max-h-[72vh]" />
                   </div>

@@ -11,15 +11,23 @@ import InstagramSection from "@/components/InstagramSection";
 import CVSection from "@/components/CVSection";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { useEffect } from "react";
+import { useArtworks } from "@/hooks/use-artworks";
 
 const Index = () => {
-  // Coming back from an artwork page via "/#works": scroll to that section.
+  // Coming back from an artwork page via "/#works": scroll to that section, and again
+  // once the works have loaded (the gallery room above it only gets its height then).
+  const { isSuccess } = useArtworks();
   useEffect(() => {
-    if (window.location.hash) {
-      const el = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
-      if (el) setTimeout(() => el.scrollIntoView(), 50);
+    if (!window.location.hash) return;
+    let id = "";
+    try {
+      id = decodeURIComponent(window.location.hash.slice(1));
+    } catch {
+      return;
     }
-  }, []);
+    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView(), isSuccess ? 120 : 50);
+    return () => window.clearTimeout(t);
+  }, [isSuccess]);
 
   return (
     <div className="min-h-screen">

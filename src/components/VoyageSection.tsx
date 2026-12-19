@@ -21,17 +21,24 @@ const VoyageSection = () => {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLSpanElement>(null);
-  const items = useRef<(HTMLElement | null)[]>([]);
+  const links = useRef<(HTMLElement | null)[]>([]); // each work, for its position on the wall
+  const items = useRef<(HTMLElement | null)[]>([]); // the part that grows as it nears the middle
+  const shades = useRef<(HTMLElement | null)[]>([]); // dims works away from the middle
+  const centres = useRef<number[]>([]);
   const [travel, setTravel] = useState(0);
   const [active, setActive] = useState(0);
+  const [onScreen, setOnScreen] = useState(false);
   const open = useOpenArtwork();
 
-  // How far the wall has to slide = its width minus the screen width.
+  // How far the wall slides (its width minus the screen), and where each work's
+  // centre sits on it. Measured once per resize, never during scrolling.
   useLayoutEffect(() => {
     if (!pinned) return;
     const measure = () => {
       const t = trackRef.current;
-      if (t) setTravel(Math.max(0, t.offsetWidth - window.innerWidth));
+      if (!t) return;
+      setTravel(Math.max(0, t.offsetWidth - window.innerWidth));
+      centres.current = links.current.map((el) => (el ? el.offsetLeft + el.offsetWidth / 2 : 0));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -43,46 +50,70 @@ const VoyageSection = () => {
     };
   }, [pinned, artworks.length]);
 
-  const frame = useCallback(() => {
+  // Only do scroll work while the room is (nearly) on screen.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!pinned || !el) return;
+    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { rootMargin: "200px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [pinned, artworks.length]);
+
+  const progress = useCallback(() => {
     const s = sectionRef.current;
-    const t = trackRef.current;
-    if (!s || !t) return;
-    const vw = window.innerWidth;
+    if (!s) return { p: 0, total: 0 };
     const total = s.offsetHeight - window.innerHeight;
-    const p = total > 0 ? clamp01(-s.getBoundingClientRect().top / total) : 0;
-    t.style.transform = `translate3d(${(-p * travel).toFixed(1)}px,0,0)`;
+    return { p: total > 0 ? clamp01(-s.getBoundingClientRect().top / total) : 0, total };
+  }, []);
+
+  const frame = useCallback(() => {
+    const t = trackRef.current;
+    if (!t) return;
+    const vw = window.innerWidth;
+    const { p } = progress();
+    const shift = p * travel;
+    t.style.transform = `translate3d(${(-shift).toFixed(1)}px,0,0)`;
     if (fillRef.current) fillRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
 
     let best = 0;
     let bestDist = Infinity;
-    items.current.forEach((el, i) => {
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const dist = (r.left + r.width / 2 - vw / 2) / vw;
+    centres.current.forEach((c, i) => {
+      const dist = (c - shift - vw / 2) / vw;
       const a = Math.min(Math.abs(dist), 1);
-      el.style.transform = `scale(${(1 - a * 0.1).toFixed(3)})`;
-      el.style.filter = `brightness(${(1 - a * 0.45).toFixed(3)})`;
+      const item = items.current[i];
+      const shade = shades.current[i];
+      if (item) item.style.transform = `scale(${(1 - a * 0.1).toFixed(3)})`;
+      if (shade) shade.style.opacity = (a * 0.5).toFixed(3);
       if (Math.abs(dist) < bestDist) {
         bestDist = Math.abs(dist);
         best = i;
       }
     });
     setActive(best);
-  }, [travel]);
+  }, [travel, progress]);
 
-  useScrollFrame(frame, pinned);
+  useScrollFrame(frame, pinned && onScreen);
+
+  // Keyboard users tabbing along the wall: scroll the page so the focused work is in the middle.
+  const onFocusWork = (i: number) => {
+    const s = sectionRef.current;
+    if (!pinned || !s || travel <= 0) return;
+    const { total } = progress();
+    const target = clamp01((centres.current[i] - window.innerWidth / 2) / travel);
+    window.scrollTo({ top: s.offsetTop + target * total, behavior: "instant" as ScrollBehavior });
+  };
 
   // Leaving pinned mode (phone, reduced motion): clear inline styles.
   useEffect(() => {
     if (pinned) return;
     if (trackRef.current) trackRef.current.style.transform = "";
-    items.current.forEach((el) => {
-      if (el) {
-        el.style.transform = "";
-        el.style.filter = "";
-      }
-    });
+    items.current.forEach((el) => el && (el.style.transform = ""));
+    shades.current.forEach((el) => el && (el.style.opacity = "0"));
   }, [pinned]);
+
+  /** Height that never lets a wide painting get wider than `maxW` vw (so it is never squashed). */
+  const imgHeight = (w: number | null | undefined, h: number | null | undefined, base: string, maxW: number) =>
+    w && h ? `min(${base}, ${((maxW * h) / w).toFixed(2)}vw)` : base;
 
   if (!artworks.length) return null;
   const n = artworks.length;
@@ -95,16 +126,21 @@ const VoyageSection = () => {
       className="voyage relative scroll-mt-0"
       style={pinned ? { height: `calc(100svh + ${travel}px)` } : undefined}
     >
-      <div className={pinned ? "sticky top-0 h-[100svh] overflow-hidden" : "py-20"}>
+      <div
+        className={pinned ? "sticky top-0 h-[100svh] overflow-hidden" : "py-20"}
+        // clip, not hidden: a hidden box can still be scrolled sideways by focus, which would
+        // throw the wall out of line with the page scroll.
+        style={pinned ? { overflow: "clip" } : undefined}
+      >
         <div
           ref={trackRef}
           className={
             pinned
               ? "flex w-max h-full items-center gap-[9vw] pl-[6vw] pr-[10vw] pt-14 pb-10 will-change-transform"
-              : "flex items-start gap-6 overflow-x-auto snap-x snap-mandatory scroll-px-5 px-5 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              : "flex items-start gap-6 overflow-x-auto snap-x snap-mandatory scroll-px-5 px-5 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:container md:flex-wrap md:justify-center md:gap-x-14 md:gap-y-16 md:overflow-visible"
           }
         >
-          <div className={pinned ? "shrink-0 w-[34vw] max-w-[520px]" : "shrink-0 w-[78vw] snap-start self-center"}>
+          <div className={pinned ? "shrink-0 w-[34vw] max-w-[520px]" : "shrink-0 w-[78vw] snap-start self-center md:w-full"}>
             <RevealHeading
               as="h2"
               className="font-hero text-[clamp(2.75rem,6vw,5.5rem)] leading-[0.95]"
@@ -112,7 +148,7 @@ const VoyageSection = () => {
             />
             <p className="mt-8 max-w-[24rem] font-body text-base md:text-lg leading-relaxed text-white/65">
               Charcoal and acrylic, on paper and on canvas.{" "}
-              {pinned ? "Keep scrolling to walk along the wall." : "Swipe to walk along the wall."}
+              {pinned ? "Keep scrolling to walk along the wall." : wide ? "" : "Swipe to walk along the wall."}
             </p>
           </div>
 
@@ -120,11 +156,13 @@ const VoyageSection = () => {
             <Link
               key={art.id}
               to={`/art/${art.id}`}
+              ref={(el) => (links.current[i] = el)}
+              onFocus={() => onFocusWork(i)}
               onClick={(e) => open(e, `/art/${art.id}`, e.currentTarget.querySelector<HTMLElement>(".mat"))}
               className={`group shrink-0 block ${pinned ? (i % 2 ? "translate-y-[3vh]" : "-translate-y-[3vh]") : "snap-center"}`}
             >
               <div ref={(el) => (items.current[i] = el)} className="voyage-item" style={{ transformOrigin: "50% 60%" }}>
-              <div className="mat !p-3 md:!p-5 w-fit">
+              <div className="mat relative !p-3 md:!p-5 w-fit">
                 <img
                   src={art.image_url}
                   srcSet={imgSrcSet(art)}
@@ -132,12 +170,22 @@ const VoyageSection = () => {
                   alt={art.title}
                   loading="lazy"
                   decoding="async"
-                  className="block w-auto max-w-[80vw] md:max-w-[52vw]"
+                  className="block w-auto"
                   style={{
-                    height: pinned ? (i % 3 === 1 ? "min(42vh, 440px)" : "min(52vh, 560px)") : "52vh",
+                    height: pinned
+                      ? imgHeight(art.image_w, art.image_h, i % 3 === 1 ? "min(42vh, 440px)" : "min(52vh, 560px)", 48)
+                      : imgHeight(art.image_w, art.image_h, "52vh", 80),
                     aspectRatio: art.image_w && art.image_h ? `${art.image_w} / ${art.image_h}` : undefined,
                   }}
                 />
+                {pinned && (
+                  <span
+                    ref={(el) => (shades.current[i] = el)}
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-[#1e1d1b] pointer-events-none"
+                    style={{ opacity: 0 }}
+                  />
+                )}
               </div>
               <div className="mt-5 font-body">
                 <p className="font-display italic text-xl text-white/95">
@@ -153,7 +201,7 @@ const VoyageSection = () => {
             </Link>
           ))}
 
-          <div className={pinned ? "shrink-0 w-[30vw] max-w-[420px]" : "shrink-0 w-[70vw] snap-center self-center"}>
+          <div className={pinned ? "shrink-0 w-[30vw] max-w-[420px]" : "shrink-0 w-[70vw] snap-center self-center md:w-full md:text-center"}>
             <p className="font-display italic text-3xl md:text-4xl leading-tight">That is the room, for now.</p>
             <p className="mt-4 font-body text-white/65">New works are added as they leave the easel.</p>
             <div className="mt-8 flex flex-wrap gap-3">

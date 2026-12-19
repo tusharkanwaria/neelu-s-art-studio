@@ -11,9 +11,7 @@ import imgHeadRedSm from "@/assets/works/head-red-sm.jpg";
 import imgSixFaces from "@/assets/works/six-faces.jpg";
 import imgSixFacesSm from "@/assets/works/six-faces-sm.jpg";
 import imgHeadWhite from "@/assets/works/head-white.jpg";
-import imgHeadWhiteSm from "@/assets/works/head-white-sm.jpg";
 import imgHeadOchre from "@/assets/works/head-ochre.jpg";
-import imgHeadOchreSm from "@/assets/works/head-ochre-sm.jpg";
 
 export type ArtStatus = "available" | "reserved" | "sold";
 
@@ -75,8 +73,8 @@ export const CATALOGUE: Artwork[] = ([
   { id: "work-crowd", title: "The Crowd", medium: "Charcoal on Paper", size: "A3", ...A3, framing: "", description: "Faces pressed together inside one oval, lit out of a black ground.", price: null, status: "available", image_url: imgCrowd, image_sm_url: imgCrowdSm, image_w: 934, image_h: 1220 },
   { id: "work-six-faces", title: "Six Faces", year: 2016, medium: "Acrylic on Paper", size: "", height_cm: 48 * IN, width_cm: 24 * IN, framing: "Framed", description: "Six faces drifting through layers of green, rose and ochre.", price: null, status: "available", image_url: imgSixFaces, image_sm_url: imgSixFacesSm, image_w: 690, image_h: 1276 },
   { id: "work-head-red", title: "Head in Red", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A head built from palette-knife strokes of red, black and white.", price: null, status: "available", image_url: imgHeadRed, image_sm_url: imgHeadRedSm, image_w: 1114, image_h: 1600 },
-  { id: "work-head-white", title: "Head in White", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A single head in thick black and white paint, turned away into light.", price: null, status: "available", image_url: imgHeadWhite, image_sm_url: imgHeadWhiteSm, image_w: 608, image_h: 1080 },
-  { id: "work-head-ochre", title: "Ochre Head", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A quiet ochre face framed by a dark sweep of hair.", price: null, status: "available", image_url: imgHeadOchre, image_sm_url: imgHeadOchreSm, image_w: 770, image_h: 1080 },
+  { id: "work-head-white", title: "Head in White", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A single head in thick black and white paint, turned away into light.", price: null, status: "available", image_url: imgHeadWhite, image_w: 608, image_h: 1080 },
+  { id: "work-head-ochre", title: "Ochre Head", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A quiet ochre face framed by a dark sweep of hair.", price: null, status: "available", image_url: imgHeadOchre, image_w: 770, image_h: 1080 },
 ] as Artwork[]).map((a) => ({ ...a, height_cm: r1(a.height_cm), width_cm: r1(a.width_cm) }));
 
 /** @deprecated kept for older imports */
@@ -89,8 +87,8 @@ const SMALL_EDGE = 1000;
 /** srcset offering the small copy and the full photo, when both exist. */
 export const imgSrcSet = (a: Pick<Artwork, "image_url" | "image_sm_url" | "image_w" | "image_h">) => {
   if (!a.image_sm_url || !a.image_w || !a.image_h) return undefined;
+  if (Math.max(a.image_w, a.image_h) <= SMALL_EDGE + 100) return undefined; // not worth a second file
   const s = SMALL_EDGE / Math.max(a.image_w, a.image_h);
-  if (s >= 1) return undefined;
   return `${a.image_sm_url} ${Math.round(a.image_w * s)}w, ${a.image_url} ${a.image_w}w`;
 };
 
@@ -265,23 +263,37 @@ export const fetchArtworks = async (): Promise<Artwork[]> => {
 
 const titleKey = (t: string) => t.trim().toLowerCase();
 
-/** Bundled works that are not in the database yet (matched by title). */
-export const missingFromCatalogue = (rows: Artwork[]) =>
-  CATALOGUE.filter((c) => !rows.some((r) => titleKey(r.title) === titleKey(c.title)));
-
 /**
- * Copies the given bundled works into the database (run from the studio).
- * Safe to run again after a failure: pass only the ones still missing.
+ * Copies her bundled works into the database (run once from the studio).
+ * All photos are uploaded first, then every row is added in one request, so
+ * visitors never see a half-finished set and a failure leaves nothing behind.
  */
-export const importCatalogue = async (list: Artwork[], onStep?: (done: number, total: number) => void) => {
+export const importCatalogue = async (onStep?: (done: number, total: number) => void) => {
   // Oldest first so the gallery (newest first) keeps the catalogue order.
-  const ordered = [...list].reverse();
-  for (let i = 0; i < ordered.length; i++) {
-    const { id: _id, image_url, image_sm_url: _sm, image_w: _w, image_h: _h, ...fields } = ordered[i];
-    const blob = await (await fetch(image_url)).blob();
-    const img = await uploadImage(new File([blob], `${_id}.jpg`, { type: "image/jpeg" }));
-    await createArtwork({ ...fields, ...img, year: fields.year ?? null });
-    onStep?.(i + 1, ordered.length);
+  const ordered = [...CATALOGUE].reverse();
+  const uploaded: Awaited<ReturnType<typeof uploadImage>>[] = [];
+  try {
+    for (let i = 0; i < ordered.length; i++) {
+      const res = await fetch(ordered[i].image_url);
+      const blob = await res.blob();
+      if (!res.ok || !blob.type.startsWith("image/")) throw new Error("A photo could not be read. Please try again.");
+      uploaded.push(await uploadImage(new File([blob], `${ordered[i].id}.jpg`, { type: "image/jpeg" })));
+      onStep?.(i + 1, ordered.length);
+    }
+    const rows = ordered.map(({ id: _id, image_url: _u, image_sm_url: _s, image_w: _w, image_h: _h, ...fields }, i) => ({
+      ...fields,
+      year: fields.year ?? null,
+      ...uploaded[i],
+    }));
+    const res = await fetch(`${SB_URL}/rest/v1/artworks`, {
+      method: "POST",
+      headers: { ...headers(await getToken()), Prefer: "return=minimal" },
+      body: JSON.stringify(rows),
+    });
+    if (!res.ok) throw new Error("Could not save. Please try again.");
+  } catch (e) {
+    await Promise.all(uploaded.map((u) => removeImage(u.image_path).catch(() => undefined)));
+    throw e;
   }
 };
 

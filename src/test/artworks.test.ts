@@ -65,11 +65,11 @@ describe("static data", () => {
 import { CATALOGUE, imgSrcSet, isCatalogue } from "@/lib/artworks";
 
 describe("her bundled works", () => {
-  it("are all marked as catalogue works with a small copy and real sizes", () => {
+  it("are all marked as catalogue works with real sizes, and large photos have a small copy", () => {
     expect(CATALOGUE).toHaveLength(7);
     for (const a of CATALOGUE) {
       expect(isCatalogue(a.id)).toBe(true);
-      expect(a.image_sm_url).toBeTruthy();
+      if (Math.max(a.image_w!, a.image_h!) > 1100) expect(a.image_sm_url).toBeTruthy();
       expect(a.height_cm).toBeGreaterThan(0);
       expect(a.width_cm).toBeGreaterThan(0);
       expect(a.price).toBeNull();
@@ -95,5 +95,6 @@ describe("imgSrcSet", () => {
   it("is left out when there is no small copy or the photo is already small", () => {
     expect(imgSrcSet({ image_url: "big.jpg", image_sm_url: null, image_w: 1200, image_h: 1600 })).toBeUndefined();
     expect(imgSrcSet({ image_url: "big.jpg", image_sm_url: "sm.jpg", image_w: 800, image_h: 900 })).toBeUndefined();
+    expect(imgSrcSet({ image_url: "big.jpg", image_sm_url: "sm.jpg", image_w: 770, image_h: 1080 })).toBeUndefined();
   });
 });

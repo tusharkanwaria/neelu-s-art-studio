@@ -44,18 +44,21 @@ const HeroSection = () => {
   const [leaving, setLeaving] = useState<string | null>(null);
   const [dealt, setDealt] = useState(true);
   const [hover, setHover] = useState(false);
+  const [focusIn, setFocusIn] = useState(false);
   const open = useOpenArtwork();
   const [hidden, setHidden] = useState(false);
   const [stopped, setStopped] = useState(false); // the visitor pressed pause
-  const paused = hover || hidden || stopped;
+  const paused = hover || focusIn || hidden || stopped;
 
   const next = useCallback(() => {
     if (n < 2) return;
-    setLeaving(cards[top % n].id);
+    setDealt(false);
+    setLeaving(reduced ? null : cards[top % n].id);
     setTop((t) => (t + 1) % n);
-  }, [cards, n, top]);
+  }, [cards, n, top, reduced]);
   const prev = useCallback(() => {
     if (n < 2) return;
+    setDealt(false);
     setLeaving(null);
     setTop((t) => (t - 1 + n) % n);
   }, [n]);
@@ -108,6 +111,10 @@ const HeroSection = () => {
       if (dx < 0) next();
       else prev();
     }
+    // A swipe is followed by no click, so forget it once this event is over.
+    window.setTimeout(() => {
+      if (drag.current === d) drag.current = null;
+    }, 0);
   };
   const onClickCapture = (e: React.MouseEvent) => {
     if (drag.current?.moved) {
@@ -146,10 +153,13 @@ const HeroSection = () => {
 
         <div
           className="md:col-span-6 lg:col-span-5 lg:col-start-8"
-          onMouseEnter={() => setHover(true)}
-          onMouseLeave={() => setHover(false)}
-          onFocus={() => setHover(true)}
-          onBlur={() => setHover(false)}
+          // Pause while a mouse is over it or a keyboard user is inside it. Taps on
+          // phones never pause it (they have no "leave"), only the pause button does.
+          onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setHover(false)}
+          onFocus={(e) => (e.target as HTMLElement).matches(":focus-visible") && setFocusIn(true)}
+          onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setFocusIn(false)}
+          role="region"
           aria-roledescription="carousel"
           aria-label="Selected works"
         >
@@ -164,10 +174,15 @@ const HeroSection = () => {
                 onPointerLeave={onPointerLeave}
                 onPointerDown={onPointerDown}
                 onPointerUp={onPointerUp}
+                onPointerCancel={() => (drag.current = null)}
                 onClickCapture={onClickCapture}
                 onKeyDown={(e) => {
+                  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                  e.preventDefault();
                   if (e.key === "ArrowRight") next();
-                  if (e.key === "ArrowLeft") prev();
+                  else prev();
+                  // Keep focus on the painting now on top, not the one just moved away.
+                  requestAnimationFrame(() => deckRef.current?.querySelector<HTMLElement>('[data-depth="0"]')?.focus());
                 }}
               >
                 {cards.map((art, i) => {
@@ -227,12 +242,10 @@ const HeroSection = () => {
               </div>
 
               <div className="mt-3 sm:mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-                <div
-                  key={current.id}
-                  className="animate-in fade-in slide-in-from-bottom-1 duration-700 min-h-[5.5rem] min-w-0"
-                  aria-live={paused || reduced ? "polite" : "off"}
-                >
-                  <WallLabel art={current} />
+                <div className="min-h-[5.5rem] min-w-0" aria-live={paused || reduced ? "polite" : "off"} aria-atomic="true">
+                  <div key={current.id} className="animate-in fade-in slide-in-from-bottom-1 duration-700">
+                    <WallLabel art={current} />
+                  </div>
                 </div>
                 {n > 1 && (
                   <div className="flex items-center justify-between sm:justify-end gap-1 shrink-0 -mx-2 sm:mx-0 sm:-mr-2">

@@ -21,7 +21,6 @@ import {
   CATALOGUE,
   fetchStudioArtworks,
   importCatalogue,
-  missingFromCatalogue,
   removeImage,
   deleteArtwork,
   formatPrice,
@@ -532,40 +531,21 @@ const ArtworkForm = ({
 };
 
 // ---------------- First run: copy her bundled paintings in ----------------
-const IMPORT_DONE_KEY = "neelu-studio-catalogue-imported";
-
-const ImportCatalogue = ({ rows }: { rows: Artwork[] }) => {
+const ImportCatalogue = () => {
   const qc = useQueryClient();
   const [done, setDone] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [finished, setFinished] = useState(() => {
-    try {
-      return localStorage.getItem(IMPORT_DONE_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
-  const missing = missingFromCatalogue(rows);
-  // Shown until all her bundled paintings are in the studio once. If she later
-  // deletes one on purpose, it does not come back.
-  if (finished || missing.length === 0) return null;
-  const partly = missing.length < CATALOGUE.length;
+  const total = CATALOGUE.length;
 
   const run = async () => {
     setBusy(true);
     setError("");
     setDone(0);
     try {
-      await importCatalogue(missing, (n) => setDone(n));
-      try {
-        localStorage.setItem(IMPORT_DONE_KEY, "1");
-      } catch {
-        /* private mode: the card simply hides once nothing is missing */
-      }
-      setFinished(true);
+      await importCatalogue((n) => setDone(n));
     } catch (e) {
-      setError(`${e instanceof Error ? e.message : "Something went wrong."} Tap the button again to add the rest.`);
+      setError(`${e instanceof Error ? e.message : "Something went wrong."} Nothing was changed.`);
     } finally {
       setBusy(false);
       await qc.invalidateQueries({ queryKey: ["artworks"] });
@@ -574,15 +554,15 @@ const ImportCatalogue = ({ rows }: { rows: Artwork[] }) => {
   return (
     <div className="rounded-lg border-2 border-primary bg-card p-5 space-y-4 text-center">
       <p className="text-xl font-semibold">
-        {partly ? `${missing.length} of your paintings are not here yet.` : `Your ${CATALOGUE.length} paintings are on the website.`}
-        <Hindi>{partly ? `आपकी ${missing.length} पेंटिंग अभी यहाँ नहीं हैं।` : `आपकी ${CATALOGUE.length} पेंटिंग वेबसाइट पर हैं।`}</Hindi>
+        Your {total} paintings are on the website.
+        <Hindi>आपकी {total} पेंटिंग वेबसाइट पर हैं।</Hindi>
       </p>
       <p className="text-lg text-muted-foreground">
         Tap below once to bring them here, so you can add prices and mark them sold.
         <Hindi>एक बार नीचे दबाएँ, फिर आप कीमत लिख सकेंगी।</Hindi>
       </p>
       <div className="flex justify-center gap-2" aria-hidden="true">
-        {missing.slice(0, 5).map((a) => (
+        {CATALOGUE.slice(0, 5).map((a) => (
           <img key={a.id} src={a.image_sm_url ?? a.image_url} alt="" className="w-12 h-12 object-cover rounded" />
         ))}
       </div>
@@ -590,7 +570,7 @@ const ImportCatalogue = ({ rows }: { rows: Artwork[] }) => {
       <button onClick={run} disabled={busy} className={btnPrimary}>
         {busy ? (
           <>
-            <Loader2 className="animate-spin" /> {done} / {missing.length}
+            <Loader2 className="animate-spin" /> {done} / {total}
           </>
         ) : (
           <>
@@ -836,7 +816,7 @@ const Studio = () => {
             <Orders />
           ) : (
             <>
-              {isSuccess && <ImportCatalogue rows={artworks} />}
+              {isSuccess && artworks.length === 0 && <ImportCatalogue />}
 
               <button onClick={() => setEditing("new")} className={btnPrimary}>
                 <Plus size={32} />
