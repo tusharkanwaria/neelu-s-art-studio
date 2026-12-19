@@ -6,6 +6,7 @@ import ContactSection from "@/components/ContactSection";
 import Footer from "@/components/Footer";
 import HowToBuy from "@/components/HowToBuy";
 import InstagramSection from "@/components/InstagramSection";
+import CVSection from "@/components/CVSection";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { useEffect } from "react";
 
@@ -28,6 +29,7 @@ const Index = () => {
         <HeroSection />
         <PortfolioGallery />
         <AboutSection />
+        <CVSection />
         <InstagramSection />
         <HowToBuy />
         <ContactSection />

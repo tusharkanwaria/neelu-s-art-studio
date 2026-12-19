@@ -4,12 +4,10 @@ const AboutSection = () => (
   <section id="about" className="py-20 md:py-28 border-t border-border scroll-mt-16">
     <div className="container grid md:grid-cols-12 gap-12 md:gap-10">
       <div className="md:col-span-4">
-        <img
-          src={artistPortrait}
-          alt="Neelu Kanwaria"
-          loading="lazy"
-          className="w-full max-w-[380px] aspect-[4/5] object-cover grayscale-[35%]"
-        />
+        <figure className="max-w-[380px]">
+          <img src={artistPortrait} alt="Neelu Kanwaria" loading="lazy" className="w-full aspect-[4/5] object-cover object-top" />
+          <figcaption className="mt-3 font-body text-sm text-muted-foreground">Neelu Kanwaria, Jaipur</figcaption>
+        </figure>
       </div>
 
       <div className="md:col-span-7 md:col-start-6">
@@ -25,19 +23,21 @@ const AboutSection = () => (
             acrylics.
           </p>
           <p>
-            A graduate of the Rajasthan School of Art, she has been practising for more than thirty years and has exhibited in
-            India and abroad.
+            She trained in painting at the Rajasthan School of Art in Jaipur, and holds an M.A. and a B.Ed. from the
+            University of Rajasthan. She has shown her work across India and abroad, from Hawa Mahal in Jaipur to the Nepal
+            Art Council and an international exhibition in Jakarta, and has led art workshops for children and for students
+            with disabilities.
           </p>
         </div>
 
         <dl className="mt-14 grid grid-cols-1 sm:grid-cols-[auto_auto_auto] sm:justify-start gap-6 sm:gap-x-12 border-t border-border pt-8">
           <div>
-            <dt className="font-body text-sm text-muted-foreground">Practising</dt>
-            <dd className="mt-1 font-display text-xl">Over thirty years</dd>
-          </div>
-          <div>
             <dt className="font-body text-sm text-muted-foreground">Trained at</dt>
             <dd className="mt-1 font-display text-xl leading-snug [text-wrap:balance]">Rajasthan School of Art</dd>
+          </div>
+          <div>
+            <dt className="font-body text-sm text-muted-foreground">Based in</dt>
+            <dd className="mt-1 font-display text-xl">Jaipur</dd>
           </div>
           <div>
             <dt className="font-body text-sm text-muted-foreground">Exhibited</dt>

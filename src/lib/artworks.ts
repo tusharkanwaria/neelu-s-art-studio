@@ -381,6 +381,9 @@ export interface InstagramPost {
   image: string;
   permalink: string;
   type: string;
+  timestamp?: string;
+  likes?: number;
+  comments?: number;
 }
 export interface InstagramFeed {
   connected: boolean;

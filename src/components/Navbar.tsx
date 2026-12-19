@@ -5,6 +5,7 @@ import { homeHref } from "@/lib/paths";
 const navLinks = [
   { label: "Works", href: homeHref("#works") },
   { label: "About", href: homeHref("#about") },
+  { label: "CV", href: homeHref("#cv") },
   { label: "Buying", href: homeHref("#buying") },
   { label: "Contact", href: homeHref("#contact") },
 ];

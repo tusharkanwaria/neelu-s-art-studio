@@ -10,7 +10,7 @@
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
-const SITE_URL = (Deno.env.get("SITE_URL") ?? "").replace(/\/$/, "");
+const SITE_URL = (Deno.env.get("SITE_URL") || "https://kanwaria.in").replace(/\/$/, "");
 const ALLOWED_ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "")
   .split(",")
   .map((s) => s.trim())
@@ -38,6 +38,8 @@ interface FeedItem {
   permalink: string;
   timestamp: string;
   type: string;
+  likes: number;
+  comments: number;
 }
 
 // ---------- helpers ----------
@@ -153,8 +155,8 @@ const getFeed = async (acc: Account) => {
   if (fresh && acc.feed) return acc.feed;
   try {
     const r = await igGet("me/media", {
-      fields: "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp",
-      limit: "12",
+      fields: "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count",
+      limit: "30",
       access_token: acc.access_token,
     });
     const items: FeedItem[] = (r.data ?? [])
@@ -166,6 +168,8 @@ const getFeed = async (acc: Account) => {
         permalink: m.permalink ?? "",
         timestamp: m.timestamp ?? "",
         type: m.media_type ?? "IMAGE",
+        likes: Number(m.like_count ?? 0),
+        comments: Number(m.comments_count ?? 0),
       }))
       .filter((m: FeedItem) => m.image && m.permalink);
     await saveAccount({ feed: items, feed_cached_at: new Date().toISOString() });

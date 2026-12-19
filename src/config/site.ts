@@ -1,14 +1,13 @@
 // Contact, payment and policy text shown on the website. Edit once and redeploy.
-// TODO(Tushar): replace the placeholders with Mummy's real details, and only
-// promise what she actually offers.
+// Only promise what she actually offers.
 export const site = {
   artistName: "Neelu Kanwaria",
-  email: "neelu@example.com",
+  email: "neelu.kanwaria77@gmail.com",
   // WhatsApp / phone number with country code, digits only (e.g. "919876543210")
-  whatsapp: "919876543210",
-  phoneDisplay: "+91 98765 43210",
-  location: "Rajasthan, India",
-  instagram: "", // e.g. "neelukanwaria" — leave empty to hide
+  whatsapp: "919460548517",
+  phoneDisplay: "+91 94605 48517",
+  location: "Jaipur, Rajasthan",
+  instagram: "neelukanwaria",
   // UPI ID buyers pay to (e.g. "neelu@okicici"). Empty hides UPI payment.
   upiId: "",
   // How soon she usually replies to a buy request.
