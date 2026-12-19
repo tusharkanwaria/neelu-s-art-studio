@@ -811,6 +811,8 @@ const Studio = () => {
             <Orders />
           ) : (
             <>
+              {isSuccess && artworks.length === 0 && <ImportCatalogue />}
+
               <button onClick={() => setEditing("new")} className={btnPrimary}>
                 <Plus size={32} />
                 <span>
@@ -818,8 +820,6 @@ const Studio = () => {
                   <Hindi>नई पेंटिंग जोड़ें</Hindi>
                 </span>
               </button>
-
-              {isSuccess && artworks.length === 0 && <ImportCatalogue />}
 
               <p className="text-lg text-muted-foreground text-center">
                 Tap a painting to change price or mark it sold.

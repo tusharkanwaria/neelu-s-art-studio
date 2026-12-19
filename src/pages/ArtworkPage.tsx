@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Maximize2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BuyForm from "@/components/BuyForm";
@@ -32,6 +32,8 @@ const ArtworkPage = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    setSent(false);
+    setViewing(false);
   }, [id]);
 
   useEffect(() => {
@@ -46,6 +48,25 @@ const ArtworkPage = () => {
     const others = all.filter((a) => a.id !== art.id);
     return [...others.filter((a) => a.medium === art.medium), ...others.filter((a) => a.medium !== art.medium)].slice(0, 3);
   }, [all, art]);
+
+  // Neighbours in the gallery order, for stepping through the works.
+  const navigate = useNavigate();
+  const [prevArt, nextArt] = useMemo(() => {
+    const i = all.findIndex((a) => a.id === id);
+    if (i < 0 || all.length < 2) return [null, null];
+    return [all[(i - 1 + all.length) % all.length], all[(i + 1) % all.length]];
+  }, [all, id]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (viewing || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, select, [contenteditable]")) return;
+      if (e.key === "ArrowRight" && nextArt) navigate(`/art/${nextArt.id}`);
+      if (e.key === "ArrowLeft" && prevArt) navigate(`/art/${prevArt.id}`);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [prevArt, nextArt, viewing, navigate]);
 
   const share = async () => {
     const url = window.location.href;
@@ -111,6 +132,24 @@ const ArtworkPage = () => {
                     <Maximize2 size={14} strokeWidth={1.5} /> View full screen
                   </span>
                 </button>
+                {prevArt && nextArt && (
+                  <nav aria-label="More works" className="mt-8 grid grid-cols-2 gap-4 border-t border-border pt-5 font-body text-sm">
+                    <Link to={`/art/${prevArt.id}`} className="group flex items-center gap-2 min-w-0 text-muted-foreground hover:text-foreground">
+                      <ChevronLeft size={16} strokeWidth={1.5} className="shrink-0 transition-transform group-hover:-translate-x-0.5" />
+                      <span className="truncate">
+                        <span className="sr-only">Previous work: </span>
+                        <span className="font-display italic text-base">{prevArt.title}</span>
+                      </span>
+                    </Link>
+                    <Link to={`/art/${nextArt.id}`} className="group flex items-center justify-end gap-2 min-w-0 text-right text-muted-foreground hover:text-foreground">
+                      <span className="truncate">
+                        <span className="sr-only">Next work: </span>
+                        <span className="font-display italic text-base">{nextArt.title}</span>
+                      </span>
+                      <ChevronRight size={16} strokeWidth={1.5} className="shrink-0 transition-transform group-hover:translate-x-0.5" />
+                    </Link>
+                  </nav>
+                )}
               </div>
 
               <div className="md:col-span-6 lg:col-span-5 font-body">

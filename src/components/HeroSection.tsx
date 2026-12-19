@@ -77,6 +77,21 @@ const HeroSection = () => {
 
   // Swipe on phones; a swipe never opens the painting underneath.
   const drag = useRef<{ x: number; moved: boolean } | null>(null);
+  // With a mouse, the top card leans gently toward the cursor.
+  const deckRef = useRef<HTMLDivElement>(null);
+  const onPointerMove = (e: React.PointerEvent) => {
+    const el = deckRef.current;
+    if (!el || e.pointerType !== "mouse" || reduced) return;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    el.style.setProperty("--ry", `${(x * 9).toFixed(2)}deg`);
+    el.style.setProperty("--rx", `${(-y * 7).toFixed(2)}deg`);
+  };
+  const onPointerLeave = () => {
+    deckRef.current?.style.setProperty("--ry", "0deg");
+    deckRef.current?.style.setProperty("--rx", "0deg");
+  };
   const onPointerDown = (e: React.PointerEvent) => {
     drag.current = { x: e.clientX, moved: false };
   };
@@ -101,7 +116,7 @@ const HeroSection = () => {
   const current = n ? cards[top % n] : null;
 
   return (
-    <section id="home" className="relative overflow-hidden pt-28 md:pt-32 lg:pt-36 pb-16 md:pb-24">
+    <section id="home" className="relative overflow-hidden pt-24 md:pt-32 lg:pt-36 pb-16 md:pb-24">
       <div className="container grid md:grid-cols-12 gap-14 md:gap-8 items-center">
         <div className="md:col-span-6 lg:col-span-6 relative z-10">
           <h1 className="font-hero text-[clamp(3.75rem,10vw,8.75rem)] leading-[0.88] tracking-[-0.01em]">
@@ -110,12 +125,12 @@ const HeroSection = () => {
             <Name text="Kanwaria" offset={5} />
           </h1>
           <p
-            className="fade-up mt-8 md:mt-10 max-w-[26rem] font-body text-lg md:text-xl leading-relaxed text-foreground/80"
+            className="fade-up mt-6 md:mt-10 max-w-[26rem] font-body text-lg md:text-xl leading-relaxed text-foreground/80"
             style={{ "--d": "800ms" } as CSSProperties}
           >
             Paintings and drawings of ordinary faces, and the feelings they carry without saying.
           </p>
-          <div className="fade-up mt-10 flex flex-wrap gap-3" style={{ "--d": "1000ms" } as CSSProperties}>
+          <div className="fade-up mt-7 md:mt-10 flex flex-wrap gap-3" style={{ "--d": "1000ms" } as CSSProperties}>
             <a href="#voyage" className="btn-ink">
               See the works
             </a>
@@ -139,7 +154,10 @@ const HeroSection = () => {
           ) : (
             <div className="w-[min(76vw,420px)] mx-auto md:mr-0 md:ml-auto">
               <div
+                ref={deckRef}
                 className="deck aspect-[4/5]"
+                onPointerMove={onPointerMove}
+                onPointerLeave={onPointerLeave}
                 onPointerDown={onPointerDown}
                 onPointerUp={onPointerUp}
                 onClickCapture={onClickCapture}
@@ -167,7 +185,9 @@ const HeroSection = () => {
                       }`}
                       style={
                         {
-                          transform: p.t,
+                          transform: isTop
+                            ? `perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) ${p.t}`
+                            : `perspective(1100px) rotateX(0deg) rotateY(0deg) ${p.t}`,
                           opacity: p.o,
                           zIndex: isLeaving ? 60 : 40 - depth,
                           "--deal": `${(Math.min(depth, 3) === 0 ? 3 : 3 - Math.min(depth, 3)) * 140 + 250}ms`,

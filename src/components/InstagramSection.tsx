@@ -31,9 +31,9 @@ const InstagramSection = () => {
   };
 
   return (
-    <section id="instagram" className="py-20 md:py-28 border-t border-border scroll-mt-16">
+    <section id="instagram" className={`${connected ? "py-20 md:py-28" : "py-14 md:py-20"} border-t border-border scroll-mt-16`}>
       <div className="container">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-8 md:mb-12">
+        <div className={`flex flex-col md:flex-row md:items-end md:justify-between gap-6 ${connected ? "mb-8 md:mb-12" : ""}`}>
           <div>
             <RevealHeading className="font-hero text-5xl md:text-6xl" lines={["From the studio"]} />
             <p className="mt-4 font-body text-lg text-foreground/80 max-w-md">
