@@ -1,13 +1,15 @@
 import { useRef, type CSSProperties, type ElementType, type ReactNode } from "react";
 import { useInView } from "@/lib/motion";
 
-type Variant = "rise" | "mask" | "lines";
+type Variant = "rise" | "mask" | "lines" | "tilt" | "stagger";
 
 /**
  * Shows its children as they scroll into view.
  * rise  – fades up a little
  * mask  – uncovered from the bottom, like a print being pulled
  * lines – each child line slides up out of a mask (for headings)
+ * tilt  – swings up from lying back in 3D, like a print being stood up
+ * stagger – each child slides in a moment after the one before (set --i on children)
  */
 const Reveal = ({
   as: Tag = "div",
@@ -26,7 +28,7 @@ const Reveal = ({
 }) => {
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref);
-  const cls = variant === "mask" ? "reveal-mask" : variant === "lines" ? "reveal-lines" : "reveal";
+  const cls = { rise: "reveal", mask: "reveal-mask", lines: "reveal-lines", tilt: "reveal-tilt", stagger: "reveal-stagger" }[variant];
   return (
     <Tag ref={ref} className={`${cls} ${inView ? "is-in" : ""} ${className}`} style={{ "--d": `${delay}ms` } as CSSProperties} {...rest}>
       {children}

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { RevealHeading } from "@/components/Reveal";
+import { useState, type CSSProperties } from "react";
+import Reveal, { RevealHeading } from "@/components/Reveal";
 import { homeHref } from "@/lib/paths";
 
 // From Neelu's CV (public/neelu-kanwaria-cv.pdf). Edit here when she adds more.
@@ -74,14 +74,18 @@ const CVSection = () => {
         <div className="md:col-span-7 md:col-start-6 space-y-14">
           <div>
             <h3 className="font-display text-2xl mb-4">Selected exhibitions</h3>
-            <ol className="divide-y divide-border border-y border-border">
-              {shown.map(([year, text]) => (
-                <li key={text} className="grid grid-cols-[3.5rem_1fr] gap-4 py-3.5 font-body text-[0.95rem] leading-relaxed">
+            <Reveal as="ol" variant="stagger" className="divide-y divide-border border-y border-border">
+              {shown.map(([year, text], i) => (
+                <li
+                  key={text}
+                  style={{ "--i": Math.min(i, 12) } as CSSProperties}
+                  className="grid grid-cols-[3.5rem_1fr] gap-4 py-3.5 font-body text-[0.95rem] leading-relaxed"
+                >
                   <span className="text-muted-foreground tabular-nums">{year}</span>
                   <span className="text-foreground/85">{text}</span>
                 </li>
               ))}
-            </ol>
+            </Reveal>
             {!all && (
               <button onClick={() => setAll(true)} className="mt-4 py-2 font-body text-[0.95rem] link-quiet">
                 Show all {exhibitions.length} exhibitions

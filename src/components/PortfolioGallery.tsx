@@ -96,7 +96,7 @@ const PortfolioGallery = () => {
               {filtered
                 .filter((_, i) => i % cols === c)
                 .map((art, j) => (
-                  <Reveal key={art.id} variant="mask" delay={c * 140}>
+                  <Reveal key={art.id} variant="tilt" delay={c * 120}>
                     <ArtCard art={art} eager={j < 2} />
                   </Reveal>
                 ))}
