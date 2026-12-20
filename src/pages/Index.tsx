@@ -1,6 +1,8 @@
 import Navbar from "@/components/Navbar";
 import CursorLabel from "@/components/CursorLabel";
 import HeroSection from "@/components/HeroSection";
+import Film from "@/components/film/Film";
+import { useReducedMotion } from "@/lib/motion";
 import VoyageSection from "@/components/VoyageSection";
 import PortfolioGallery from "@/components/PortfolioGallery";
 import AboutSection from "@/components/AboutSection";
@@ -17,6 +19,7 @@ const Index = () => {
   // Coming back from an artwork page via "/#works": scroll to that section, and again
   // once the works have loaded (the gallery room above it only gets its height then).
   const { isSuccess } = useArtworks();
+  const reduced = useReducedMotion();
   useEffect(() => {
     if (!window.location.hash) return;
     let id = "";
@@ -36,7 +39,8 @@ const Index = () => {
       </a>
       <Navbar />
       <main id="main">
-        <HeroSection />
+        {!reduced && <Film />}
+        <HeroSection withName={reduced} />
         <VoyageSection />
         <PortfolioGallery />
         <AboutSection />

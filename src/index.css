@@ -301,3 +301,53 @@
 body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.15 0 0 0 0 0.14 0 0 0 0 0.13 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+
+/* ---------- Scroll film ---------- */
+.film-card {
+  box-shadow:
+    0 0 0 calc(var(--mat, 0) * 12px) #fff,
+    0 40px 80px -30px rgb(0 0 0 / calc(var(--mat, 0) * 0.7));
+}
+.film-hint-line {
+  display: block;
+  width: 1px;
+  height: 44px;
+  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.75));
+  transform-origin: top;
+  animation: film-hint 2.2s ease-in-out infinite;
+}
+@keyframes film-hint {
+  0% { transform: scaleY(0); opacity: 1; }
+  60% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+.film-3d { transform-style: preserve-3d; }
+.film-3d > * { backface-visibility: hidden; }
+/* Warp lines that show how fast you are flying */
+.film-streaks {
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgb(255 255 255 / 0.09) 0deg 0.35deg, transparent 0.35deg 6deg);
+  -webkit-mask-image: radial-gradient(circle at center, transparent 22%, black 70%);
+  mask-image: radial-gradient(circle at center, transparent 22%, black 70%);
+}
+.film-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.08;
+  mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.canvas-back {
+  background-color: #d8ccb2;
+  background-image:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.05) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.04) 0 1px, transparent 1px 3px);
+}
+.canvas-edge {
+  background-color: #1d1c1a;
+  background-image: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 3px);
+}
+/* Navbar over a dark scene */
+.nav-dark a, .nav-dark button { color: hsl(50 13% 92% / 0.85); }
+.nav-dark a:hover { color: hsl(50 13% 98%); }

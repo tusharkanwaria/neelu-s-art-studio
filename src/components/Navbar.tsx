@@ -14,14 +14,27 @@ const navLinks = [
 const Navbar = () => {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [dark, setDark] = useState(false); // over a dark scene: light text, no paper bar
   const barRef = useRef<HTMLSpanElement>(null);
 
   // A hairline along the bottom of the bar shows how far down the page you are.
   const frame = useCallback(() => {
     const max = document.documentElement.scrollHeight - window.innerHeight;
     if (barRef.current) barRef.current.style.transform = `scaleX(${max > 0 ? Math.min(1, window.scrollY / max).toFixed(4) : 0})`;
+    let d = false;
+    document.querySelectorAll<HTMLElement>('[data-nav="dark"]').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.top <= 40 && r.bottom > 40) d = true;
+    });
+    setDark(d);
   }, []);
   useScrollFrame(frame);
+  // The page grows when the works load (the film appears): check the colours again.
+  useEffect(() => {
+    const ro = new ResizeObserver(() => frame());
+    ro.observe(document.body);
+    return () => ro.disconnect();
+  }, [frame]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -40,8 +53,8 @@ const Navbar = () => {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
-        scrolled || open ? "bg-background/95 backdrop-blur-sm border-b border-border" : "bg-transparent border-b border-transparent"
-      }`}
+        open ? "bg-background border-b border-border" : scrolled && !dark ? "bg-background/95 backdrop-blur-sm border-b border-border" : "bg-transparent border-b border-transparent"
+      } ${dark && !open ? "nav-dark" : ""}`}
     >
       <nav className="container flex items-center justify-between h-16 md:h-20">
         <a href={homeHref()} className="font-display text-[1.35rem] md:text-2xl tracking-tight text-foreground">

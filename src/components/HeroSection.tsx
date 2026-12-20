@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useArtworks } from "@/hooks/use-artworks";
 import { WallLabel } from "@/components/ArtCard";
+import { RevealHeading } from "@/components/Reveal";
 import { imgSrcSet } from "@/lib/artworks";
 import { useReducedMotion } from "@/lib/motion";
 import { useOpenArtwork } from "@/lib/transition";
@@ -32,7 +33,7 @@ const Name = ({ text, offset }: { text: string; offset: number }) => (
 
 // The entrance: her name, one line of intent, and her paintings mounted on cards
 // that shuffle one by one, the top card tossed to the back of the pile.
-const HeroSection = () => {
+const HeroSection = ({ withName = true }: { withName?: boolean }) => {
   const { data: artworks = [] } = useArtworks();
   const reduced = useReducedMotion();
   const cards = useMemo(
@@ -130,11 +131,18 @@ const HeroSection = () => {
     <section id="home" className="relative overflow-hidden pt-24 md:pt-32 lg:pt-36 pb-16 md:pb-24">
       <div className="container grid md:grid-cols-12 gap-14 md:gap-8 items-center">
         <div className="md:col-span-6 lg:col-span-6 relative z-10">
-          <h1 className="font-hero text-[clamp(3.75rem,10vw,8.75rem)] leading-[0.88] tracking-[-0.01em]">
-            <span className="sr-only">Neelu Kanwaria</span>
-            <Name text="Neelu" offset={0} />
-            <Name text="Kanwaria" offset={5} />
-          </h1>
+          {withName ? (
+            <h1 className="font-hero text-[clamp(3.75rem,10vw,8.75rem)] leading-[0.88] tracking-[-0.01em]">
+              <span className="sr-only">Neelu Kanwaria</span>
+              <Name text="Neelu" offset={0} />
+              <Name text="Kanwaria" offset={5} />
+            </h1>
+          ) : (
+            <RevealHeading
+              className="font-hero text-[clamp(3.25rem,8vw,7rem)] leading-[0.92] tracking-[-0.01em]"
+              lines={["Selected", "works"]}
+            />
+          )}
           <p
             className="fade-up mt-6 md:mt-10 max-w-[26rem] font-body text-lg md:text-xl leading-relaxed text-foreground/80"
             style={{ "--d": "800ms" } as CSSProperties}
