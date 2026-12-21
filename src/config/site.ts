@@ -6,6 +6,9 @@ export const site = {
   // WhatsApp / phone number with country code, digits only (e.g. "919876543210")
   whatsapp: "919460548517",
   phoneDisplay: "+91 94605 48517",
+  // A second number from her CV (calls only). Empty hides it.
+  phone2: "918209693293",
+  phone2Display: "+91 82096 93293",
   location: "Jaipur, Rajasthan",
   instagram: "neelukanwaria",
   // UPI ID buyers pay to (e.g. "neelu@okicici"). Empty hides UPI payment.

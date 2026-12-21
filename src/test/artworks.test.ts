@@ -55,7 +55,8 @@ describe("static data", () => {
     const ids = SAMPLE_ARTWORKS.map((a) => a.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const a of SAMPLE_ARTWORKS) {
-      expect(MEDIUMS).toContain(a.medium);
+      // Works she has not described yet have no medium.
+      if (a.medium) expect(MEDIUMS).toContain(a.medium);
       expect(a.image_url).toBeTruthy();
       expect(statusLabel[a.status]).toBeDefined();
     }
@@ -65,15 +66,27 @@ describe("static data", () => {
 import { CATALOGUE, imgSrcSet, isCatalogue } from "@/lib/artworks";
 
 describe("her bundled works", () => {
-  it("are all marked as catalogue works with real sizes, and large photos have a small copy", () => {
-    expect(CATALOGUE).toHaveLength(7);
+  it("are all marked as catalogue works, with unique titles, and large photos have a small copy", () => {
+    expect(CATALOGUE).toHaveLength(53);
+    const titles = CATALOGUE.map((a) => a.title.toLowerCase());
+    expect(new Set(titles).size).toBe(titles.length);
     for (const a of CATALOGUE) {
       expect(isCatalogue(a.id)).toBe(true);
+      expect(a.image_w).toBeGreaterThan(0);
+      expect(a.image_h).toBeGreaterThan(0);
       if (Math.max(a.image_w!, a.image_h!) > 1100) expect(a.image_sm_url).toBeTruthy();
-      expect(a.height_cm).toBeGreaterThan(0);
-      expect(a.width_cm).toBeGreaterThan(0);
+      // Sizes only where she gave them; never half a size.
+      expect(a.height_cm == null).toBe(a.width_cm == null);
       expect(a.price).toBeNull();
+      expect(a.title.length).toBeLessThanOrEqual(120);
+      expect((a.description ?? "").length).toBeLessThanOrEqual(1000);
     }
+  });
+
+  it("keeps the works the film and old links rely on", () => {
+    for (const t of ["Head in Red", "Threads", "Fifty-Four Faces"]) expect(CATALOGUE.some((a) => a.title === t)).toBe(true);
+    for (const id of ["work-threads", "work-faces-54", "work-crowd", "work-six-faces", "work-head-red", "work-head-white", "work-head-ochre"])
+      expect(CATALOGUE.some((a) => a.id === id)).toBe(true);
   });
 
   it("names A3 paper alongside the measurements", () => {

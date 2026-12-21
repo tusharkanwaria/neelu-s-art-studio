@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useArtworks } from "@/hooks/use-artworks";
 import { useOpenArtwork } from "@/lib/transition";
@@ -13,7 +13,9 @@ import { clamp01, useMediaQuery, useReducedMotion, useScrollFrame } from "@/lib/
  * comes forward as it reaches the middle. On phones it is a swipeable strip.
  */
 const VoyageSection = () => {
-  const { data: artworks = [] } = useArtworks();
+  const { data: all = [] } = useArtworks();
+  // The room holds a selection; the full catalogue is in the Works grid below.
+  const artworks = useMemo(() => all.slice(0, 10), [all]);
   const reduced = useReducedMotion();
   const wide = useMediaQuery("(min-width: 768px)");
   const pinned = wide && !reduced;
@@ -202,8 +204,8 @@ const VoyageSection = () => {
           ))}
 
           <div className={pinned ? "shrink-0 w-[30vw] max-w-[420px]" : "shrink-0 w-[70vw] snap-center self-center md:w-full md:text-center"}>
-            <p className="font-display italic text-3xl md:text-4xl leading-tight">That is the room, for now.</p>
-            <p className="mt-4 font-body text-white/65">New works are added as they leave the easel.</p>
+            <p className="font-display italic text-3xl md:text-4xl leading-tight">There are {all.length} works in all.</p>
+            <p className="mt-4 font-body text-white/65">See every one of them in the gallery below.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a href="#works" className="inline-flex items-center justify-center px-6 py-3 bg-[hsl(50_13%_92%)] text-[#1e1d1b] font-body text-[0.95rem] font-medium hover:bg-white transition-colors">
                 See all works

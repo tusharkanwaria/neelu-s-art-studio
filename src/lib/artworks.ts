@@ -1,17 +1,5 @@
 // Tiny Supabase client built on fetch (no extra dependency).
 // Needs VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY and VITE_ADMIN_EMAIL in the environment.
-import imgThreads from "@/assets/works/threads.jpg";
-import imgThreadsSm from "@/assets/works/threads-sm.jpg";
-import imgFaces54 from "@/assets/works/faces-54.jpg";
-import imgFaces54Sm from "@/assets/works/faces-54-sm.jpg";
-import imgCrowd from "@/assets/works/crowd.jpg";
-import imgCrowdSm from "@/assets/works/crowd-sm.jpg";
-import imgHeadRed from "@/assets/works/head-red.jpg";
-import imgHeadRedSm from "@/assets/works/head-red-sm.jpg";
-import imgSixFaces from "@/assets/works/six-faces.jpg";
-import imgSixFacesSm from "@/assets/works/six-faces-sm.jpg";
-import imgHeadWhite from "@/assets/works/head-white.jpg";
-import imgHeadOchre from "@/assets/works/head-ochre.jpg";
 
 export type ArtStatus = "available" | "reserved" | "sold";
 
@@ -57,25 +45,9 @@ export const MEDIUMS = [
   "Mixed Media",
 ];
 
-const IN = 2.54;
-const A3 = { height_cm: 42, width_cm: 29.7 };
+import { CATALOGUE } from "./catalogue";
 
-/**
- * Neelu's own works, bundled with the site. Shown whenever the database has no
- * paintings yet; from the studio she can copy them in with one tap, after which
- * the database is the only source and she can set prices or mark them sold.
- */
-const r1 = (n?: number | null) => (n == null ? n : Math.round(n * 10) / 10);
-
-export const CATALOGUE: Artwork[] = ([
-  { id: "work-threads", title: "Threads", medium: "Charcoal on Paper", size: "", height_cm: 28 * IN, width_cm: 24 * IN, framing: "", description: "A field of tiny figures in white charcoal, crossed by coloured threads that meet at one dark centre.", price: null, status: "available", image_url: imgThreads, image_sm_url: imgThreadsSm, image_w: 1182, image_h: 1501 },
-  { id: "work-faces-54", title: "Fifty-Four Faces", medium: "Acrylic on Canvas", size: "", height_cm: 22 * IN, width_cm: 24 * IN, framing: "", description: "Fifty-four small faces, each in its own colour and its own mood, set in rows on a dark ground.", price: null, status: "available", image_url: imgFaces54, image_sm_url: imgFaces54Sm, image_w: 1593, image_h: 1159 },
-  { id: "work-crowd", title: "The Crowd", medium: "Charcoal on Paper", size: "A3", ...A3, framing: "", description: "Faces pressed together inside one oval, lit out of a black ground.", price: null, status: "available", image_url: imgCrowd, image_sm_url: imgCrowdSm, image_w: 934, image_h: 1220 },
-  { id: "work-six-faces", title: "Six Faces", year: 2016, medium: "Acrylic on Paper", size: "", height_cm: 48 * IN, width_cm: 24 * IN, framing: "Framed", description: "Six faces drifting through layers of green, rose and ochre.", price: null, status: "available", image_url: imgSixFaces, image_sm_url: imgSixFacesSm, image_w: 690, image_h: 1276 },
-  { id: "work-head-red", title: "Head in Red", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A head built from palette-knife strokes of red, black and white.", price: null, status: "available", image_url: imgHeadRed, image_sm_url: imgHeadRedSm, image_w: 1114, image_h: 1600 },
-  { id: "work-head-white", title: "Head in White", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A single head in thick black and white paint, turned away into light.", price: null, status: "available", image_url: imgHeadWhite, image_w: 608, image_h: 1080 },
-  { id: "work-head-ochre", title: "Ochre Head", medium: "Acrylic on Paper", size: "A3", ...A3, framing: "", description: "A quiet ochre face framed by a dark sweep of hair.", price: null, status: "available", image_url: imgHeadOchre, image_w: 770, image_h: 1080 },
-] as Artwork[]).map((a) => ({ ...a, height_cm: r1(a.height_cm), width_cm: r1(a.width_cm) }));
+export { CATALOGUE };
 
 /** @deprecated kept for older imports */
 export const SAMPLE_ARTWORKS = CATALOGUE;
@@ -280,10 +252,23 @@ export const importCatalogue = async (onStep?: (done: number, total: number) => 
       uploaded.push(await uploadImage(new File([blob], `${ordered[i].id}.jpg`, { type: "image/jpeg" })));
       onStep?.(i + 1, ordered.length);
     }
-    const rows = ordered.map(({ id: _id, image_url: _u, image_sm_url: _s, image_w: _w, image_h: _h, ...fields }, i) => ({
-      ...fields,
-      year: fields.year ?? null,
-      ...uploaded[i],
+    // Every row needs the same keys for a bulk insert, so spell each one out.
+    const rows = ordered.map((a, i) => ({
+      title: a.title,
+      description: a.description ?? "",
+      medium: a.medium ?? "",
+      size: a.size ?? "",
+      year: a.year ?? null,
+      height_cm: a.height_cm ?? null,
+      width_cm: a.width_cm ?? null,
+      framing: a.framing ?? "",
+      price: a.price ?? null,
+      status: a.status,
+      image_path: uploaded[i].image_path,
+      image_url: uploaded[i].image_url,
+      image_sm_url: uploaded[i].image_sm_url ?? null,
+      image_w: uploaded[i].image_w ?? null,
+      image_h: uploaded[i].image_h ?? null,
     }));
     const res = await fetch(`${SB_URL}/rest/v1/artworks`, {
       method: "POST",

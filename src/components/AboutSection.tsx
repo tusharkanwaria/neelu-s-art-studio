@@ -56,10 +56,14 @@ const AboutSection = () => {
               soft pastels and pour painting, where colour is poured and guided rather than brushed.
             </p>
             <p>
-              She trained in painting at the Rajasthan School of Art in Jaipur, and holds an M.A. and a B.Ed. from the
-              University of Rajasthan. She has shown her work across India and abroad, from Hawa Mahal in Jaipur to the
-              Nepal Art Council and an international exhibition in Jakarta, and has led art workshops for children and for
-              students with disabilities.
+              She trained in painting at the Rajasthan School of Art in Jaipur, graduating in 1999, and later completed a
+              master's in drawing and painting. Since her first student shows in 1996 she has exhibited across India and
+              abroad, from Hawa Mahal and Jawahar Kala Kendra in Jaipur, where she has held solo exhibitions, to the Nepal Art
+              Council, the Museum of Kangra Art and an international exhibition in Jakarta.
+            </p>
+            <p>
+              She has been interviewed on DD Rajasthan and All India Radio, sits on juries for art competitions, and leads art
+              camps and workshops, including for disabled students and for children from Jaipur's slum communities.
             </p>
           </Reveal>
 

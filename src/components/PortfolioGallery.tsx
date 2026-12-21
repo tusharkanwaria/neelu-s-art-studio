@@ -28,11 +28,14 @@ const useColumns = () => {
   return cols;
 };
 
+const PAGE = 12;
+
 const PortfolioGallery = () => {
   const { data: artworks = [], isLoading, isError } = useArtworks();
   const cols = useColumns();
   const [status, setStatus] = useState<Filter>("all");
   const [medium, setMedium] = useState("all");
+  const [limit, setLimit] = useState(PAGE); // show the first works, then more on request
 
   const mediums = useMemo(() => [...new Set(artworks.map((a) => a.medium).filter(Boolean))], [artworks]);
   const counts = useMemo(
@@ -49,6 +52,7 @@ const PortfolioGallery = () => {
       (status === "all" || a.status === status) &&
       (medium === "all" || a.medium === medium),
   );
+  const shown = filtered.slice(0, limit);
 
   return (
     <section id="works" className="py-24 md:py-32 scroll-mt-16">
@@ -93,7 +97,7 @@ const PortfolioGallery = () => {
         <div className="flex gap-6 sm:gap-8 lg:gap-14 items-start">
           {Array.from({ length: cols }, (_, c) => (
             <div key={c} className="flex-1 min-w-0">
-              {filtered
+              {shown
                 .filter((_, i) => i % cols === c)
                 .map((art, j) => (
                   <Reveal key={art.id} variant="tilt" delay={c * 120}>
@@ -103,6 +107,22 @@ const PortfolioGallery = () => {
             </div>
           ))}
         </div>
+
+        {filtered.length > shown.length && (
+          <div className="mt-6 flex flex-col items-center gap-3">
+            <p className="font-body text-sm text-muted-foreground">
+              Showing {shown.length} of {filtered.length} works
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <button onClick={() => setLimit((n) => n + PAGE)} className="btn-line">
+                Show {Math.min(PAGE, filtered.length - shown.length)} more
+              </button>
+              <button onClick={() => setLimit(Infinity)} className="btn-line">
+                Show all {filtered.length}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

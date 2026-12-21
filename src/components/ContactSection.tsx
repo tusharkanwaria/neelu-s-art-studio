@@ -31,6 +31,16 @@ const ContactSection = () => {
                 </a>
               </dd>
             </div>
+            {site.phone2 && (
+              <div>
+                <dt className="text-sm text-muted-foreground">Also on</dt>
+                <dd>
+                  <a href={`tel:+${site.phone2}`} className="inline-block py-1.5 text-lg link-quiet">
+                    {site.phone2Display}
+                  </a>
+                </dd>
+              </div>
+            )}
             <div>
               <dt className="text-sm text-muted-foreground">Email</dt>
               <dd>
