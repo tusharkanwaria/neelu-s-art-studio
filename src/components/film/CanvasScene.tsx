@@ -55,8 +55,11 @@ const CanvasScene = () => {
         ctaRef.current.style.pointerEvents = c > 0.5 ? "auto" : "none";
       }
       // Comes out of the paper-coloured page and fades back into it.
-      if (flashRef.current)
-        flashRef.current.style.opacity = Math.max(1 - ease.outCubic(seg(p, 0, 0.08)), ease.inCubic(seg(p, 0.95, 1))).toFixed(3);
+      const flash = Math.max(1 - ease.outCubic(seg(p, 0, 0.08)), ease.inCubic(seg(p, 0.95, 1)));
+      if (flashRef.current) flashRef.current.style.opacity = flash.toFixed(3);
+      // Tell the navbar whether it sits over dark or (faded to) paper.
+      const nav = flash > 0.5 ? "light" : "dark";
+      if (sectionRef.current && sectionRef.current.dataset.nav !== nav) sectionRef.current.dataset.nav = nav;
     },
     [tilt],
   );

@@ -1,7 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import Reveal, { RevealHeading } from "@/components/Reveal";
 import { homeHref } from "@/lib/paths";
-import exhibit1 from "@/assets/exhibitions/at-exhibition-1.jpg";
 import exhibit2 from "@/assets/exhibitions/at-exhibition-2.jpg";
 import exhibit3 from "@/assets/exhibitions/at-exhibition-3.jpg";
 import exhibitWall from "@/assets/exhibitions/exhibition-wall.jpg";
@@ -163,7 +162,6 @@ const education: Row[] = [
 ];
 
 const photos = [
-  { src: exhibit1, alt: "Neelu Kanwaria beside one of her paintings at an exhibition" },
   { src: exhibit2, alt: "Neelu Kanwaria with two of her paintings at an exhibition" },
   { src: exhibit3, alt: "Neelu Kanwaria with a painting on an easel at an exhibition" },
   { src: exhibitWall, alt: "A wall of her framed works at an exhibition" },
@@ -213,16 +211,16 @@ const CVSection = () => (
       </div>
 
       <div className="md:col-span-7 md:col-start-6 space-y-14">
-        {/* Her at exhibitions: three portraits, then a wall of framed works */}
-        <div className="grid grid-cols-3 gap-2 md:gap-4">
+        {/* Her at exhibitions: two portraits, then a wall of framed works */}
+        <div className="grid grid-cols-2 gap-2 md:gap-4">
           {photos.map((p, i) => (
-            <Reveal key={p.src} variant="mask" delay={i * 120} as="figure" className={i === 3 ? "col-span-3" : ""}>
+            <Reveal key={p.src} variant="mask" delay={i * 120} as="figure" className={i === 2 ? "col-span-2" : ""}>
               <img
                 src={p.src}
                 alt={p.alt}
                 loading="lazy"
                 decoding="async"
-                className={`w-full object-cover ${i === 3 ? "aspect-[16/9]" : "aspect-[3/4] object-[50%_30%]"}`}
+                className={`w-full object-cover ${i === 2 ? "aspect-[16/9]" : "aspect-[3/4] object-[50%_30%]"}`}
               />
             </Reveal>
           ))}

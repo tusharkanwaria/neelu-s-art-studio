@@ -33,7 +33,13 @@ const Navbar = () => {
   useEffect(() => {
     const ro = new ResizeObserver(() => frame());
     ro.observe(document.body);
-    return () => ro.disconnect();
+    // Scenes switch between dark and paper as they play; follow them.
+    const mo = new MutationObserver(() => frame());
+    mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-nav"] });
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+    };
   }, [frame]);
 
   useEffect(() => {

@@ -1,24 +1,8 @@
-import { useCallback, useRef } from "react";
-import artistPortrait from "@/assets/artist-portrait.jpg";
+import atExhibition from "@/assets/exhibitions/at-exhibition-1.jpg";
+import ParallaxPhoto from "@/components/ParallaxPhoto";
 import Reveal, { RevealHeading } from "@/components/Reveal";
-import { useReducedMotion, useScrollFrame } from "@/lib/motion";
 
 const AboutSection = () => {
-  const frameRef = useRef<HTMLDivElement>(null);
-  const imgRef = useRef<HTMLImageElement>(null);
-  const reduced = useReducedMotion();
-
-  // The portrait drifts a little slower than the page.
-  const frame = useCallback(() => {
-    const f = frameRef.current;
-    const img = imgRef.current;
-    if (!f || !img) return;
-    const r = f.getBoundingClientRect();
-    const vh = window.innerHeight;
-    const p = (r.top + r.height / 2 - vh / 2) / vh; // -1..1 around the middle
-    img.style.transform = `translate3d(0, ${(p * -36).toFixed(1)}px, 0) scale(1.12)`;
-  }, []);
-  useScrollFrame(frame, !reduced);
 
   return (
     <section id="about" className="py-24 md:py-36 scroll-mt-16">
@@ -26,17 +10,8 @@ const AboutSection = () => {
       <div className="container grid md:grid-cols-12 gap-12 md:gap-10">
         <div className="md:col-span-4">
           <Reveal as="figure" variant="mask" className="max-w-[380px]">
-            <div ref={frameRef} className="overflow-hidden aspect-[4/5] bg-secondary">
-              <img
-                ref={imgRef}
-                src={artistPortrait}
-                alt="Neelu Kanwaria"
-                loading="lazy"
-                className="w-full h-full object-cover object-top will-change-transform"
-                style={{ transform: "scale(1.12)" }}
-              />
-            </div>
-            <figcaption className="mt-3 font-body text-sm text-muted-foreground">Neelu Kanwaria, Jaipur</figcaption>
+            <ParallaxPhoto src={atExhibition} alt="Neelu Kanwaria beside one of her paintings at an exhibition" position="object-[50%_30%]" />
+            <figcaption className="mt-3 font-body text-sm text-muted-foreground">Neelu Kanwaria with one of her paintings</figcaption>
           </Reveal>
         </div>
 

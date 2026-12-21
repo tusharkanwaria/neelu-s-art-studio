@@ -76,7 +76,11 @@ const FlyScene = () => {
       });
       if (streakRef.current) streakRef.current.style.opacity = clamp(Math.abs(velocity) * 28).toFixed(3);
       // Comes straight out of the dark gallery room; fades up into the paper-coloured page.
-      if (flashRef.current) flashRef.current.style.opacity = ease.inCubic(seg(p, 0.9, 1)).toFixed(3);
+      const flash = ease.inCubic(seg(p, 0.9, 1));
+      if (flashRef.current) flashRef.current.style.opacity = flash.toFixed(3);
+      // Tell the navbar whether it sits over dark or (faded to) paper.
+      const nav = flash > 0.5 ? "light" : "dark";
+      if (sectionRef.current && sectionRef.current.dataset.nav !== nav) sectionRef.current.dataset.nav = nav;
       if (endRef.current) endRef.current.style.opacity = "0";
     },
     [depth, gap, items, tilt],

@@ -1,5 +1,7 @@
 import Reveal, { RevealHeading } from "@/components/Reveal";
 import ScrollLit from "@/components/ScrollLit";
+import ParallaxPhoto from "@/components/ParallaxPhoto";
+import artistPortrait from "@/assets/artist-portrait.jpg";
 
 // Her artist's statement: the theme that runs through the faces and crowds.
 const StatementSection = () => (
@@ -20,8 +22,16 @@ const StatementSection = () => (
         text="“Society may divide people through inequality, discrimination and social status, but our cultural roots, faith and shared humanity connect us.”"
       />
 
-      <div className="mt-16 md:mt-24 grid md:grid-cols-12 gap-8 md:gap-10">
-        <Reveal className="md:col-span-7 md:col-start-6 space-y-6 font-body text-lg leading-[1.75] text-foreground/85 max-w-[62ch]">
+      {/* Her portrait on the left of her words on big screens; below them on phones. */}
+      <div className="mt-16 md:mt-24 grid md:grid-cols-12 gap-12 md:gap-10 items-start">
+        <Reveal as="figure" variant="mask" className="order-2 md:order-1 md:col-span-4 w-full max-w-[440px] mx-auto md:mx-0">
+          <ParallaxPhoto src={artistPortrait} alt="Neelu Kanwaria" className="aspect-[4/5]" drift={50} />
+          <figcaption className="mt-4 flex items-baseline justify-between gap-4 font-body">
+            <span className="font-display italic text-2xl text-foreground">Neelu Kanwaria</span>
+            <span className="text-sm text-muted-foreground">Painter, Jaipur</span>
+          </figcaption>
+        </Reveal>
+        <Reveal className="order-1 md:order-2 md:col-span-7 md:col-start-6 space-y-6 font-body text-lg leading-[1.75] text-foreground/85 max-w-[62ch]">
           <p>
             My artwork explores the struggles of ordinary people living in a society marked by inequality, discrimination and
             social divisions. Through abstract human faces, distorted expressions and layered forms, I portray the pain,
@@ -35,7 +45,6 @@ const StatementSection = () => (
             These roots become a source of strength, identity and resilience. My work reflects the conflict between social
             realities and the human spirit's continuous search for dignity, equality and belonging.
           </p>
-          <p className="pt-2 font-display italic text-xl text-foreground">Neelu Kanwaria</p>
         </Reveal>
       </div>
     </div>
