@@ -54,8 +54,9 @@ const CanvasScene = () => {
         ctaRef.current.style.opacity = c.toFixed(3);
         ctaRef.current.style.pointerEvents = c > 0.5 ? "auto" : "none";
       }
-      // Fade up into the paper-coloured page that follows.
-      if (flashRef.current) flashRef.current.style.opacity = ease.inCubic(seg(p, 0.95, 1)).toFixed(3);
+      // Comes out of the paper-coloured page and fades back into it.
+      if (flashRef.current)
+        flashRef.current.style.opacity = Math.max(1 - ease.outCubic(seg(p, 0, 0.08)), ease.inCubic(seg(p, 0.95, 1))).toFixed(3);
     },
     [tilt],
   );
@@ -71,7 +72,7 @@ const CanvasScene = () => {
   const face = "absolute left-1/2 top-1/2";
 
   return (
-    <section ref={sectionRef} data-nav="dark" aria-label={`${art.title}, front and back`} className="relative bg-[var(--ink-night)]" style={{ height: "340svh" }}>
+    <section ref={sectionRef} data-nav="dark" aria-label={`${art.title}, front and back`} className="relative bg-[var(--ink-night)]" style={{ height: "270svh" }}>
       <div
         ref={stageRef}
         className="film-grain sticky top-0 h-[100svh] w-full overflow-hidden"
@@ -143,7 +144,7 @@ const CanvasScene = () => {
             See this painting
           </Link>
         </div>
-        <div ref={flashRef} aria-hidden="true" className="absolute inset-0 bg-[hsl(var(--background))] pointer-events-none" style={{ opacity: 0 }} />
+        <div ref={flashRef} aria-hidden="true" className="absolute inset-0 bg-[hsl(var(--background))] pointer-events-none" />
       </div>
     </section>
   );

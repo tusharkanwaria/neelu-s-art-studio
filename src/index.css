@@ -370,3 +370,12 @@ body {
 /* Navbar over a dark scene */
 .nav-dark a, .nav-dark button { color: hsl(50 13% 92% / 0.85); }
 .nav-dark a:hover { color: hsl(50 13% 98%); }
+
+/* Front slideshow: each painting settles back slowly while it is on show */
+.hero-slide.is-on .hero-art { animation: hero-settle 7s cubic-bezier(0.2, 0.6, 0.2, 1) both; }
+@keyframes hero-settle { from { transform: scale(1.06); } to { transform: scale(1); } }
+.hero-wall-in { animation: hero-wall-in 1.6s ease both; }
+@keyframes hero-wall-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide.is-on .hero-art, .hero-wall-in { animation: none !important; }
+}

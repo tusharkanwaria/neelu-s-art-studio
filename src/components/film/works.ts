@@ -17,10 +17,8 @@ export const useFilmWorks = () => {
       if (hit) used.add(hit.id);
       return hit;
     };
-    const intro = pick("Head in Red");
-    const zoom = pick("Threads");
     const canvas = pick("Fifty-Four Faces");
-    return { works, intro, zoom, canvas };
+    return { works, canvas };
   }, [works]);
 };
 

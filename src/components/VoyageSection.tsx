@@ -15,7 +15,7 @@ import { clamp01, useMediaQuery, useReducedMotion, useScrollFrame } from "@/lib/
 const VoyageSection = () => {
   const { data: all = [] } = useArtworks();
   // The room holds a selection; the full catalogue is in the Works grid below.
-  const artworks = useMemo(() => all.slice(0, 10), [all]);
+  const artworks = useMemo(() => all.slice(0, 7), [all]);
   const reduced = useReducedMotion();
   const wide = useMediaQuery("(min-width: 768px)");
   const pinned = wide && !reduced;
@@ -126,7 +126,8 @@ const VoyageSection = () => {
       ref={sectionRef}
       aria-label="The works, one after another"
       className="voyage relative scroll-mt-0"
-      style={pinned ? { height: `calc(100svh + ${travel}px)` } : undefined}
+      // The wall slides a little faster than the page scrolls, so the room is short.
+      style={pinned ? { height: `calc(100svh + ${Math.round(travel * 0.7)}px)` } : undefined}
     >
       <div
         className={pinned ? "sticky top-0 h-[100svh] overflow-hidden" : "py-20"}

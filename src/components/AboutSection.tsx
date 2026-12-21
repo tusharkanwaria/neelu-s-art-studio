@@ -1,6 +1,5 @@
 import { useCallback, useRef } from "react";
 import artistPortrait from "@/assets/artist-portrait.jpg";
-import ScrollLit from "@/components/ScrollLit";
 import Reveal, { RevealHeading } from "@/components/Reveal";
 import { useReducedMotion, useScrollFrame } from "@/lib/motion";
 
@@ -23,14 +22,8 @@ const AboutSection = () => {
 
   return (
     <section id="about" className="py-24 md:py-36 scroll-mt-16">
-      <div className="container">
-        <ScrollLit
-          className="font-display text-[1.75rem] leading-[1.3] md:text-[2.6rem] md:leading-[1.25] lg:text-[3.1rem] max-w-[22ch] md:max-w-[26ch] [text-wrap:pretty]"
-          text="For Neelu Kanwaria, art is a language of its own: a way to give shape to the feelings people carry quietly, and to the struggle and strength of everyday life."
-        />
-      </div>
 
-      <div className="container mt-20 md:mt-32 grid md:grid-cols-12 gap-12 md:gap-10">
+      <div className="container grid md:grid-cols-12 gap-12 md:gap-10">
         <div className="md:col-span-4">
           <Reveal as="figure" variant="mask" className="max-w-[380px]">
             <div ref={frameRef} className="overflow-hidden aspect-[4/5] bg-secondary">

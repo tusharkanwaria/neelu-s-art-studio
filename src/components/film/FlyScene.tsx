@@ -7,10 +7,11 @@ import { ratio, useFilmWorks } from "./works";
  * Scene 2. A flight through a dark room where her paintings hang in mid-air at
  * different depths, with words floating between them. Scrolling moves the camera
  * forward; works come out of the dark, grow, and rush past the edges of the
- * screen. Warp lines appear when you scroll fast. Starts out of the white flash.
+ * screen. Warp lines appear when you scroll fast. Ends in a fade to the page.
  */
 
-const WORDS = ["Charcoal", "Acrylic", "Paper, canvas", "Faces"];
+// The theme of her work, one word at a time.
+const WORDS = ["Struggle", "Culture", "Faith", "Humanity"];
 
 type Item = { kind: "art"; index: number } | { kind: "word"; text: string };
 
@@ -31,7 +32,7 @@ const FlyScene = () => {
   const items = useMemo<Item[]>(() => {
     const list: Item[] = [];
     let w = 0;
-    works.slice(0, 8).forEach((_, i) => {
+    works.slice(0, 6).forEach((_, i) => {
       list.push({ kind: "art", index: i });
       if (i % 2 === 1 && w < WORDS.length) list.push({ kind: "word", text: WORDS[w++] });
     });
@@ -57,7 +58,7 @@ const FlyScene = () => {
 
   const render = useCallback(
     (p: number, { velocity }: { velocity: number }) => {
-      const cam = ease.inOutCubic(seg(p, 0.02, 0.97)) * depth;
+      const cam = ease.inOutCubic(seg(p, 0, 0.92)) * depth;
       const t = tilt.current;
       if (worldRef.current) {
         worldRef.current.style.transform = `translateZ(${cam.toFixed(1)}px) rotateY(${(t.x * 5).toFixed(2)}deg) rotateX(${(-t.y * 3.5).toFixed(2)}deg)`;
@@ -74,8 +75,9 @@ const FlyScene = () => {
         el.style.visibility = o < 0.01 ? "hidden" : "visible";
       });
       if (streakRef.current) streakRef.current.style.opacity = clamp(Math.abs(velocity) * 28).toFixed(3);
-      if (flashRef.current) flashRef.current.style.opacity = (1 - ease.outCubic(seg(p, 0, 0.07))).toFixed(3);
-      if (endRef.current) endRef.current.style.opacity = seg(p, 0.93, 1).toFixed(3);
+      // Comes straight out of the dark gallery room; fades up into the paper-coloured page.
+      if (flashRef.current) flashRef.current.style.opacity = ease.inCubic(seg(p, 0.9, 1)).toFixed(3);
+      if (endRef.current) endRef.current.style.opacity = "0";
     },
     [depth, gap, items, tilt],
   );
@@ -91,7 +93,7 @@ const FlyScene = () => {
       data-nav="dark"
       aria-label="A walk through her paintings"
       className="relative bg-[var(--ink-night)]"
-      style={{ height: `${Math.round(items.length * 30 + 90)}svh` }}
+      style={{ height: `${Math.round(items.length * 24 + 60)}svh` }}
     >
       <div
         ref={stageRef}
@@ -136,7 +138,7 @@ const FlyScene = () => {
         </div>
         <div ref={streakRef} aria-hidden="true" className="film-streaks absolute inset-[-20%] pointer-events-none" style={{ opacity: 0 }} />
         <div ref={endRef} aria-hidden="true" className="absolute inset-0 bg-[var(--ink-night)] pointer-events-none" style={{ opacity: 0 }} />
-        <div ref={flashRef} aria-hidden="true" className="absolute inset-0 bg-[hsl(var(--background))] pointer-events-none" />
+        <div ref={flashRef} aria-hidden="true" className="absolute inset-0 bg-[hsl(var(--background))] pointer-events-none" style={{ opacity: 0 }} />
       </div>
     </section>
   );

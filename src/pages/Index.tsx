@@ -1,7 +1,10 @@
 import Navbar from "@/components/Navbar";
 import CursorLabel from "@/components/CursorLabel";
 import HeroSection from "@/components/HeroSection";
-import Film from "@/components/film/Film";
+import HeroFade from "@/components/HeroFade";
+import StatementSection from "@/components/StatementSection";
+import FlyScene from "@/components/film/FlyScene";
+import CanvasScene from "@/components/film/CanvasScene";
 import { useReducedMotion } from "@/lib/motion";
 import VoyageSection from "@/components/VoyageSection";
 import PortfolioGallery from "@/components/PortfolioGallery";
@@ -39,10 +42,13 @@ const Index = () => {
       </a>
       <Navbar />
       <main id="main">
-        {!reduced && <Film />}
-        <HeroSection withName={reduced} />
+        <HeroFade />
+        <StatementSection />
+        <HeroSection withName={false} />
         <VoyageSection />
+        {!reduced && <FlyScene />}
         <PortfolioGallery />
+        {!reduced && <CanvasScene />}
         <AboutSection />
         <CVSection />
         <InstagramSection />
