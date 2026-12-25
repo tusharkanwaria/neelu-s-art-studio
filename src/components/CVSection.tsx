@@ -5,8 +5,9 @@ import exhibit2 from "@/assets/exhibitions/at-exhibition-2.jpg";
 import exhibit3 from "@/assets/exhibitions/at-exhibition-3.jpg";
 import exhibitWall from "@/assets/exhibitions/exhibition-wall.jpg";
 
-// Everything below is from Neelu's CV (public/neelu-kanwaria-cv.pdf), with spelling
-// tidied. Newest first. "" means the CV gives no year. Edit here when she adds more.
+// From Neelu's two CVs: the one-page resume (public/neelu-kanwaria-cv.pdf, the download)
+// and her longer CV with every entry, spelling tidied. Newest first. "" means no year
+// was given. Edit here when she adds more.
 
 type Row = [string, string];
 
@@ -122,13 +123,14 @@ const camps: Row[] = [
   ["2023", "Mandana workshop for the Triveni Nagar slum area"],
   ["2023", "Art demonstration at Clarks Amer on World Environment Day, by the Rajasthan Environment and Energy Conservation Centre"],
   ["2021", "National contemporary miniature painting camp by Kalavritt"],
+  ["2021", "Art camp Srishti, by Jawahar Kala Kendra and Art and Culture Rajasthan"],
   ["2020", "One-day art camp at Jaigarh Fort, Jaipur, at the Jaipur by Night event"],
   ["2018", "Art camp by Srishti Kutumb, directed by the eminent artist Nathulal ji"],
   ["2015", "Art camp by Jairangam"],
   ["2014", "Art camp by Rajasthan Lalit Kala Akademi"],
   ["2014", "Art camp by Kalaneri Fine Art Academy"],
   ["2013", "Workshop for disabled students at Anandi Lal Poddar Deaf and Dumb School"],
-  ["", "Art camp, Srishti 2"],
+
   ["", "Rang Malhar art workshops (7th to 14th) by the eminent artist Dr. Vidhyasagar Upadhyay"],
   ["", "Many workshops for children from poor and slum areas"],
 ];
@@ -155,10 +157,10 @@ const interviews: Row[] = [
 ];
 
 const education: Row[] = [
-  ["2014", "Master's in Drawing and Painting"],
-  ["2011", "B.Ed."],
+  ["2014", "M.A. in Drawing and Painting, University of Rajasthan"],
+  ["2011", "B.Ed., University of Rajasthan"],
   ["1999", "Four-year diploma in Painting, equivalent to BFA, Rajasthan School of Art, Jaipur"],
-  ["", "M.A., Political Science and Economics"],
+  ["", "M.A. in Political Science and Economics, University of Rajasthan"],
 ];
 
 const photos = [
